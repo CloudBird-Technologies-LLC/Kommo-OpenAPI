@@ -301,7 +301,7 @@
       try {
         const r = await api('POST', '/instances', { name });
         toast('Instancia creada');
-        if (r.login) window.open(r.login.url, '_blank', 'noopener');
+        if (r.login) return openLogin(r.login.url);
         renderInstance(r.name);
       } catch (err) { toast(err.message, true); }
     };
@@ -326,8 +326,11 @@
     await paint(); every(paint, 5000);
   }
 
+  // La página de acceso se abre en esta misma pestaña y, al conectar, vuelve a la lista de instancias.
+  const openLogin = (url) => { stop(); location.href = url + '?from=manager'; };
+
   async function connect(name) {
-    try { const r = await api('POST', `/instances/${encodeURIComponent(name)}/login`); window.open(r.login.url, '_blank', 'noopener'); toast('Inicia sesión en la pestaña que se abrió (el enlace dura 15 min)'); }
+    try { const r = await api('POST', `/instances/${encodeURIComponent(name)}/login`); openLogin(r.login.url); }
     catch (err) { toast(err.message, true); }
   }
 

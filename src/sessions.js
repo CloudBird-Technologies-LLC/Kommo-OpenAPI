@@ -13,6 +13,7 @@ const { chromium } = require('playwright');
 const { KommoClient } = require('./client');
 const { InstanceConfig } = require('./webhooks');
 
+const { SKIN_SCRIPT } = require('./login-skin');
 const LOGIN_URL = 'https://www.kommo.com/es/login/';
 const ACCOUNT_RE = /^https:\/\/(?!www\.)([a-z0-9-]+)\.kommo\.com\//i;
 const VIEWPORT = { width: 1280, height: 800 };
@@ -53,10 +54,16 @@ class Instance extends EventEmitter {
     fs.mkdirSync(path.join(this.dir, 'browser'), { recursive: true });
     this.ctx = await this.m.launch(path.join(this.dir, 'browser'), { headless: this.m.headless, viewport: VIEWPORT, locale: 'es-ES' });
     await this._restoreCookies();
+    await this.ctx.addInitScript(SKIN_SCRIPT);   // muestra solo el formulario de acceso en la vista remota
     this.ctx.on('page', (p) => this._usePage(p));   // ventanas emergentes (p. ej. Google) pasan a la vista
     this.ctx.on('close', () => { this.ctx = null; if (this.status !== 'stopped') this._set('stopped'); });
     this._usePage(this.ctx.pages()[0] || await this.ctx.newPage());
-    await this.page.goto(LOGIN_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    // Con una sesión guardada se abre directamente la cuenta: el login de www.kommo.com, con sesión
+    // activa, se queda en "Seleccionar una cuenta" y la instancia parecería desconectada.
+    let saved = null; try { saved = JSON.parse(fs.readFileSync(path.join(this.dir, 'instance.json'), 'utf8')).subdomain; } catch { /* sin sesión previa */ }
+    const home = saved && /^[a-z0-9-]+$/i.test(saved) ? `https://${saved}.kommo.com/` : LOGIN_URL;
+    await this.page.goto(home, { waitUntil: 'domcontentloaded' }).catch(() => {});
+    if (home !== LOGIN_URL && !ACCOUNT_RE.test(this.page.url())) await this.page.goto(LOGIN_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
     await this._check();
     this.keepalive = setInterval(() => this._keepalive().catch(() => {}), KEEPALIVE_MS);
     this.cookieTimer = setInterval(() => this._saveCookies().catch(() => {}), 60_000);
@@ -131,9 +138,18 @@ class Instance extends EventEmitter {
   async _check() {
     if (!this.ctx) return;
     const pages = this.ctx.pages();
-    const inAccount = pages.map((p) => ACCOUNT_RE.exec(p.url())).find(Boolean);
-    if (inAccount) return this._connect(inAccount[1].toLowerCase());
-    if (this.status === 'connected' || this.status === 'connecting') this._dropClient();
+    for (const p of pages) {
+      const m = ACCOUNT_RE.exec(p.url());
+      if (!m) continue;
+      // Con la sesión caducada, la cuenta muestra su propio formulario de acceso (#page_auth_holder).
+      await p.waitForLoadState('domcontentloaded', { timeout: 15_000 }).catch(() => {});
+      const loginForm = await p.$('#page_auth_holder').then((h) => h && h.isVisible()).catch(() => false);
+      if (!loginForm) return this._connect(m[1].toLowerCase());
+    }
+    if (this.status === 'connected' || this.status === 'connecting') {
+      console.log(`[${this.name}] la cuenta ya no está abierta en el navegador: ${pages.map((p) => p.url().split('?')[0]).join(' | ') || '(sin pestañas)'}`);
+      this._dropClient();
+    }
     if (this.status !== 'login_required') this._set('login_required', { subdomain: null });
   }
 
@@ -214,6 +230,7 @@ class Instance extends EventEmitter {
   async stop() {
     clearInterval(this.keepalive);
     clearInterval(this.cookieTimer);
+    clearInterval(this.focusTimer);
     await this._saveCookies().catch(() => {});
     this._dropClient();
     this._set('stopped');
@@ -224,12 +241,13 @@ class Instance extends EventEmitter {
 
   async addViewer() {
     this.viewers++;
-    if (this.viewers === 1) await this._restartScreencast();
-    else if (this.lastFrame) this.emit('frame', this.lastFrame, this.frameMeta);
+    if (this.viewers === 1) { await this._restartScreencast(); this._watchFocus(); }
+    else if (this.lastFrame) this.emit('frame', this.lastFrame, { ...this.frameMeta, focus: this.focus });
   }
 
   async removeViewer() {
     this.viewers = Math.max(0, this.viewers - 1);
+    if (!this.viewers) { clearInterval(this.focusTimer); this.focusTimer = null; }
     if (!this.viewers && this.cdp) { const c = this.cdp; this.cdp = null; await c.send('Page.stopScreencast').catch(() => {}); await c.detach().catch(() => {}); }
   }
 
@@ -241,10 +259,26 @@ class Instance extends EventEmitter {
     cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
       this.frameMeta = { width: metadata.deviceWidth, height: metadata.deviceHeight };
       this.lastFrame = data;
-      this.emit('frame', data, this.frameMeta);
+      this.emit('frame', data, { ...this.frameMeta, focus: this.focus });
       cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
     });
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, maxWidth: VIEWPORT.width, maxHeight: VIEWPORT.height, everyNthFrame: 1 });
+  }
+
+  /**
+   * Zona de la página que debe ver el usuario (la tarjeta del formulario de acceso; ver login-skin.js).
+   * null = página completa. Si cambia, se reenvía el último fotograma con la zona nueva.
+   */
+  _watchFocus() {
+    clearInterval(this.focusTimer);
+    this.focus = null;
+    this.focusTimer = setInterval(async () => {
+      if (!this.page || !this.viewers) return;
+      const f = await this.page.evaluate(() => (window.__kopFocus ? window.__kopFocus() : null)).catch(() => undefined);
+      if (f === undefined || JSON.stringify(f) === JSON.stringify(this.focus)) return;
+      this.focus = f;
+      if (this.lastFrame) this.emit('frame', this.lastFrame, { ...this.frameMeta, focus: f });
+    }, 350);
   }
 
   /** Entrada desde la vista remota. Coordenadas en píxeles de la página. */

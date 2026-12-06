@@ -35,7 +35,8 @@ The server manages **instances**:
 
 1. **One instance = one Chromium browser.** It runs headless and keeps its own profile in `data/instances/<name>/`. That profile holds the Kommo session, and the browser keeps it refreshed.
 2. **Remote sign-in.** `POST /instances/:name/login` returns a **single-use link** valid for 15 minutes.
-   - The page streams the instance browser's screen live and forwards your clicks and keystrokes to it.
+   - The page shows **only Kommo's sign-in form** (email, password and buttons), streamed live from the instance browser; your clicks and keystrokes are forwarded to it. The rest of kommo.com (menus, banners, chat widget) is hidden by `src/login-skin.js`, and the stream is cropped to the form.
+   - Every step is the real Kommo form, so the view follows it: account selection, 2FA code, password recovery. If a reCAPTCHA challenge or an external page (e.g. Google) appears, the full browser view is shown instead.
    - Email and password, reCAPTCHA, 2FA codes and "Continue with Google" all work exactly as in a normal browser.
    - The server **never** stores your password, only the browser profile, like any browser.
 3. **Connected.** As soon as the browser reaches `https://<account>.kommo.com`, the instance:
@@ -272,6 +273,7 @@ Kommo OpenAPI/
 │  ├─ client.js          # chat token, send, history, typing
 │  ├─ realtime.js        # WebSockets: rtm (ws.kommo.com) and amojo (wsjo.kommo.com)
 │  ├─ sessions.js        # instances: one browser per instance, session, remote view
+│  ├─ login-skin.js      # shows only Kommo's sign-in form in the remote view
 │  ├─ server.js          # HTTP API + SSE + webhooks + remote sign-in + panel
 │  ├─ admin.js           # first-run setup, admin account, panel sessions, global key
 │  ├─ webhooks.js        # per-instance config: API key, webhook, delivery log

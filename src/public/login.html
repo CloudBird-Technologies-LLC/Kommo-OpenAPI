@@ -6,56 +6,69 @@
 <meta name="robots" content="noindex">
 <title>Kommo OpenAPI · Iniciar sesión ({{INSTANCE}})</title>
 <style>
-  :root { color-scheme: light; --bg:#f5f5f5; --card:#fff; --line:#e3e6e9; --line2:#d5d9dd; --text:#313942; --muted:#92989b; --accent:#4c8bf7; --teal:#1d3c4b; --ok:#3f7f24; --warn:#c47a00; }
+  :root { color-scheme: light; --bg:#f5f5f5; --line:#e3e6e9; --text:#313942; --muted:#92989b; --accent:#4c8bf7; --teal:#1d3c4b; }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.4 "PT Sans", Arial, Helvetica, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; gap:12px; padding:0 18px; height:54px; background:var(--teal); color:#fff; }
+  body { margin:0; font:14px/1.45 "PT Sans", Arial, Helvetica, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:0 20px; height:54px; background:var(--teal); color:#fff; }
   .logo { font:900 24px/1 "PT Sans", Arial, sans-serif; color:#fff; letter-spacing:-1px; }
-  h1 { font-size:15px; margin:0; font-weight:400; color:#cfdde5; } h1 b { color:#fff; }
-  .pill { margin-left:auto; padding:4px 8px; border-radius:3px; border:1px solid rgba(255,255,255,.25); color:#cfdde5; font-size:12px; font-weight:700; background:rgba(255,255,255,.06); }
+  header h1 { font-size:15px; margin:0; font-weight:400; color:#cfdde5; } header h1 b { color:#fff; }
+  .pill { margin-left:auto; padding:4px 8px; border-radius:3px; border:1px solid rgba(255,255,255,.25); color:#cfdde5; font-size:12px; font-weight:700; background:rgba(255,255,255,.06); white-space:nowrap; }
   .pill.ok { color:#a8e08a; border-color:#5c8f43; } .pill.warn { color:#ffd27a; border-color:#9b7a2f; }
-  .bar { display:flex; gap:6px; }
-  button { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.2); border-radius:3px; padding:6px 11px; cursor:pointer; font:inherit; font-weight:700; }
-  button:hover { background:rgba(255,255,255,.16); }
-  main { flex:1; display:grid; place-items:center; padding:20px; }
-  .screen { position:relative; width:min(100%, 1280px); aspect-ratio:1280/800; background:#fff; border:1px solid var(--line); border-radius:4px; overflow:hidden; outline:none; box-shadow:0 2px 12px rgba(0,0,0,.06); }
-  .screen:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(76,139,247,.2); }
-  .screen img { width:100%; height:100%; display:block; object-fit:contain; user-select:none; -webkit-user-drag:none; }
-  .overlay { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; background:rgba(245,245,245,.92); }
+  main { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 16px; gap:14px; }
+  .card { position:relative; background:#fff; border:1px solid var(--line); border-radius:4px; box-shadow:0 2px 14px rgba(0,0,0,.06); overflow:hidden; outline:none; max-width:100%; }
+  .card:focus-visible { box-shadow:0 0 0 2px rgba(76,139,247,.35); }
+  .card.full { width:min(100%, 1280px); }
+  .card.full canvas { width:100%; height:auto; }
+  .card.form { padding:8px; }
+  canvas { display:block; max-width:100%; height:auto; cursor:default; }
+  .intro { text-align:center; max-width:520px; }
+  .intro h2 { margin:0 0 4px; font-size:20px; } .intro p { margin:0; color:var(--muted); }
+  .tools { display:flex; gap:16px; font-size:13px; }
+  .tools button { background:none; border:0; padding:0; color:#6f7a85; cursor:pointer; font:inherit; }
+  .tools button:hover { color:var(--accent); text-decoration:underline; }
+  .overlay { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; background:rgba(255,255,255,.96); min-height:260px; }
   .overlay[hidden] { display:none; }
-  .overlay h2 { margin:0 0 6px; font-size:20px; }
-  .overlay p { margin:0; color:var(--muted); }
-  footer { padding:12px 18px; color:var(--muted); font-size:12.5px; border-top:1px solid var(--line); background:#fff; }
+  .overlay h2 { margin:0 0 6px; font-size:20px; } .overlay p { margin:0; color:var(--muted); }
+  .card:has(.overlay:not([hidden])) { min-width:min(100%, 440px); min-height:260px; }
+  footer { padding:12px 20px; color:var(--muted); font-size:12.5px; text-align:center; }
   .hidden-input { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; }
 </style>
 </head>
 <body>
 <header>
   <div class="logo">K</div>
-  <h1>Instancia <b>{{INSTANCE}}</b> · inicia sesión en Kommo</h1>
-  <div class="bar">
-    <button data-act="back" title="Atrás">←</button>
-    <button data-act="reload" title="Recargar">⟳</button>
-    <button data-act="home" title="Pantalla de acceso">Inicio</button>
-  </div>
+  <h1>Kommo OpenAPI · instancia <b>{{INSTANCE}}</b></h1>
   <span id="status" class="pill">Conectando…</span>
 </header>
 <main>
-  <div class="screen" id="screen" tabindex="0">
-    <img id="img" alt="Navegador de la instancia">
-    <div class="overlay" id="overlay"><div><h2>Cargando navegador…</h2><p>Un momento.</p></div></div>
+  <div class="intro">
+    <h2>Conecta tu cuenta de Kommo</h2>
+    <p>Inicia sesión como lo harías en kommo.com. La sesión quedará guardada en esta instancia.</p>
+  </div>
+  <div class="card form" id="screen" tabindex="0">
+    <canvas id="cv" width="480" height="560"></canvas>
+    <div class="overlay" id="overlay"><div><h2>Cargando…</h2><p>Abriendo la pantalla de acceso de Kommo.</p></div></div>
+  </div>
+  <div class="tools">
+    <button data-act="back">← Atrás</button>
+    <button data-act="reload">Recargar</button>
+    <button data-act="home">Volver al inicio de sesión</button>
+    <button id="panel" hidden>Volver al panel</button>
   </div>
   <textarea class="hidden-input" id="ime" aria-hidden="true"></textarea>
 </main>
-<footer>Haz clic en la pantalla y escribe como en un navegador normal. Tus datos van directo a Kommo desde el navegador de este servidor; usa HTTPS si no es tu equipo. Este enlace caduca en 15 minutos.</footer>
+<footer>Tus datos van directo a Kommo desde el navegador de este servidor; usa HTTPS si no es tu equipo. Este enlace caduca en 15 minutos.</footer>
 <script>
 (() => {
-  const img = document.getElementById('img');
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
   const screen = document.getElementById('screen');
   const overlay = document.getElementById('overlay');
   const pill = document.getElementById('status');
-  let meta = { width: 1280, height: 800 };
-  const ws = new WebSocket(location.href.replace(/^http/, 'ws') + '/ws');
+  const img = new Image();
+  let meta = { width: 1280, height: 800 }, area = null, done = false;
+  const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + location.pathname.replace(/\/$/, '') + '/ws');
+  const fromManager = new URLSearchParams(location.search).get('from') === 'manager';
   const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
 
   const LABELS = { starting: 'Iniciando…', login_required: 'Esperando inicio de sesión', connecting: 'Conectando con la cuenta…', connected: 'Conectado', error: 'Error', stopped: 'Detenida' };
@@ -63,36 +76,51 @@
     pill.textContent = (LABELS[s.status] || s.status) + (s.subdomain ? ' · ' + s.subdomain : '');
     pill.className = 'pill' + (s.status === 'connected' ? ' ok' : s.status === 'error' ? ' warn' : '');
     if (s.status === 'connected') {
-      overlay.hidden = false;
-      overlay.innerHTML = '<div><h2>✅ Sesión iniciada</h2><p>La instancia ya está conectada a <b>' + (s.subdomain || '') + '.kommo.com</b>. Puedes cerrar esta página.</p></div>';
+      done = true; overlay.hidden = false;
+      overlay.innerHTML = '<div><h2>✅ Sesión iniciada</h2><p>La instancia ya está conectada a <b>' + String(s.subdomain || '').replace(/[<>&]/g, '') + '.kommo.com</b>.<br>'
+        + (fromManager ? 'Volviendo al panel…' : 'Puedes cerrar esta página.') + '</p></div>';
+      if (fromManager) setTimeout(() => location.replace('/manager'), 1800);
     } else if (s.status === 'error') {
       overlay.hidden = false;
       overlay.innerHTML = '<div><h2>No se pudo conectar</h2><p>' + String(s.error || '').replace(/[<>&]/g, '') + '</p></div>';
     }
   }
 
+  // Dibuja solo la zona del formulario (area) o la página completa si no hay una zona conocida.
+  function draw() {
+    if (!img.naturalWidth) return;
+    const sx = img.naturalWidth / meta.width, sy = img.naturalHeight / meta.height;
+    const a = area || { x: 0, y: 0, w: meta.width, h: meta.height };
+    if (cv.width !== a.w || cv.height !== a.h) { cv.width = a.w; cv.height = a.h; }
+    g.fillStyle = '#fff'; g.fillRect(0, 0, a.w, a.h);
+    g.drawImage(img, a.x * sx, a.y * sy, a.w * sx, a.h * sy, 0, 0, a.w, a.h);
+    screen.className = 'card ' + (area ? 'form' : 'full');
+    cv.style.width = area ? a.w + 'px' : '';
+  }
+  img.onload = draw;
+
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'frame') {
       meta = m.meta || meta;
+      area = meta.focus || null;
       img.src = 'data:image/jpeg;base64,' + m.data;
-      if (pill.textContent !== 'Conectado' && !pill.className.includes('ok')) overlay.hidden = true;
+      if (!done && pill.className.indexOf('warn') === -1) overlay.hidden = true;
     } else if (m.t === 'status') showStatus(m);
   };
-  ws.onclose = () => { overlay.hidden = false; overlay.innerHTML = '<div><h2>Desconectado</h2><p>Recarga la página o pide un enlace nuevo.</p></div>'; };
+  ws.onclose = () => { overlay.hidden = false; overlay.innerHTML = '<div><h2>Desconectado</h2><p>Recarga la página o pide un enlace nuevo desde el panel.</p></div>'; };
 
-  // Coordenadas de la imagen → píxeles de la página
+  // Coordenadas del lienzo → píxeles de la página del navegador de la instancia
   const point = (ev) => {
-    const r = img.getBoundingClientRect();
-    const scale = Math.min(r.width / meta.width, r.height / meta.height);
-    const ox = (r.width - meta.width * scale) / 2, oy = (r.height - meta.height * scale) / 2;
-    return { x: Math.round((ev.clientX - r.left - ox) / scale), y: Math.round((ev.clientY - r.top - oy) / scale) };
+    const r = cv.getBoundingClientRect();
+    const a = area || { x: 0, y: 0, w: meta.width, h: meta.height };
+    return { x: Math.round(a.x + (ev.clientX - r.left) * a.w / r.width), y: Math.round(a.y + (ev.clientY - r.top) * a.h / r.height) };
   };
-  screen.addEventListener('click', (ev) => { screen.focus(); send({ type: 'click', ...point(ev) }); });
-  screen.addEventListener('dblclick', (ev) => send({ type: 'click', double: true, ...point(ev) }));
+  cv.addEventListener('click', (ev) => { screen.focus(); send({ type: 'click', ...point(ev) }); });
+  cv.addEventListener('dblclick', (ev) => send({ type: 'click', double: true, ...point(ev) }));
   let lastMove = 0;
-  screen.addEventListener('mousemove', (ev) => { const n = Date.now(); if (n - lastMove > 80) { lastMove = n; send({ type: 'move', ...point(ev) }); } });
-  screen.addEventListener('wheel', (ev) => { ev.preventDefault(); send({ type: 'wheel', dx: ev.deltaX, dy: ev.deltaY, ...point(ev) }); }, { passive: false });
+  cv.addEventListener('mousemove', (ev) => { const n = Date.now(); if (n - lastMove > 80) { lastMove = n; send({ type: 'move', ...point(ev) }); } });
+  cv.addEventListener('wheel', (ev) => { ev.preventDefault(); send({ type: 'wheel', dx: ev.deltaX, dy: ev.deltaY, ...point(ev) }); }, { passive: false });
 
   const SPECIAL = { Enter:'Enter', Backspace:'Backspace', Tab:'Tab', Escape:'Escape', Delete:'Delete', ArrowLeft:'ArrowLeft', ArrowRight:'ArrowRight', ArrowUp:'ArrowUp', ArrowDown:'ArrowDown', Home:'Home', End:'End', PageUp:'PageUp', PageDown:'PageDown' };
   screen.addEventListener('keydown', (ev) => {
@@ -102,6 +130,8 @@
     if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); send({ type: 'text', text: ev.key }); }
   });
   screen.addEventListener('paste', (ev) => { ev.preventDefault(); send({ type: 'text', text: (ev.clipboardData || window.clipboardData).getData('text') }); });
+  const panelBtn = document.getElementById('panel');
+  panelBtn.hidden = !fromManager; panelBtn.onclick = () => location.replace('/manager');
   document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => send({ type: b.dataset.act })));
 })();
 </script>
