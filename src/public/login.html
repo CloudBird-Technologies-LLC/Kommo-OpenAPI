@@ -6,26 +6,26 @@
 <meta name="robots" content="noindex">
 <title>Kommo OpenAPI · Iniciar sesión ({{INSTANCE}})</title>
 <style>
-  :root { color-scheme: dark; --bg:#0b0a12; --card:#14121f; --line:#2a2540; --text:#ece9f7; --muted:#9a93b8; --accent:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; }
+  :root { color-scheme: light; --bg:#f5f5f5; --card:#fff; --line:#e3e6e9; --line2:#d5d9dd; --text:#313942; --muted:#92989b; --accent:#4c8bf7; --teal:#1d3c4b; --ok:#3f7f24; --warn:#c47a00; }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-  header { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--line); }
-  .logo { width:28px; height:28px; border-radius:8px; background:var(--accent); display:grid; place-items:center; font-weight:800; }
-  h1 { font-size:15px; margin:0; font-weight:600; }
-  .pill { margin-left:auto; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); font-size:12px; }
-  .pill.ok { color:var(--ok); border-color:#14532d; } .pill.warn { color:var(--warn); border-color:#78350f; }
-  .bar { display:flex; gap:8px; }
-  button { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
-  button:hover { border-color:var(--accent); }
-  main { flex:1; display:grid; place-items:center; padding:16px; }
-  .screen { position:relative; width:min(100%, 1280px); aspect-ratio:1280/800; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; outline:none; }
-  .screen:focus { border-color:var(--accent); }
+  body { margin:0; font:14px/1.4 "PT Sans", Arial, Helvetica, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:0 18px; height:54px; background:var(--teal); color:#fff; }
+  .logo { font:900 24px/1 "PT Sans", Arial, sans-serif; color:#fff; letter-spacing:-1px; }
+  h1 { font-size:15px; margin:0; font-weight:400; color:#cfdde5; } h1 b { color:#fff; }
+  .pill { margin-left:auto; padding:4px 8px; border-radius:3px; border:1px solid rgba(255,255,255,.25); color:#cfdde5; font-size:12px; font-weight:700; background:rgba(255,255,255,.06); }
+  .pill.ok { color:#a8e08a; border-color:#5c8f43; } .pill.warn { color:#ffd27a; border-color:#9b7a2f; }
+  .bar { display:flex; gap:6px; }
+  button { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.2); border-radius:3px; padding:6px 11px; cursor:pointer; font:inherit; font-weight:700; }
+  button:hover { background:rgba(255,255,255,.16); }
+  main { flex:1; display:grid; place-items:center; padding:20px; }
+  .screen { position:relative; width:min(100%, 1280px); aspect-ratio:1280/800; background:#fff; border:1px solid var(--line); border-radius:4px; overflow:hidden; outline:none; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  .screen:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(76,139,247,.2); }
   .screen img { width:100%; height:100%; display:block; object-fit:contain; user-select:none; -webkit-user-drag:none; }
-  .overlay { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; background:rgba(11,10,18,.85); }
+  .overlay { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; background:rgba(245,245,245,.92); }
   .overlay[hidden] { display:none; }
   .overlay h2 { margin:0 0 6px; font-size:20px; }
   .overlay p { margin:0; color:var(--muted); }
-  footer { padding:10px 18px; color:var(--muted); font-size:12px; border-top:1px solid var(--line); }
+  footer { padding:12px 18px; color:var(--muted); font-size:12.5px; border-top:1px solid var(--line); background:#fff; }
   .hidden-input { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; }
 </style>
 </head>

@@ -6,7 +6,10 @@ services:
     ports:
       - "3790:3790"
     environment:
-      API_KEY: ${API_KEY:?Define API_KEY (mínimo 16 caracteres)}
+      # Opcionales. Al primer arranque el panel (/manager) pide crear el administrador
+      # con el código de instalación que aparece en los logs (o el valor de SETUP_TOKEN).
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      API_KEY: ${API_KEY:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
       WEBHOOK_URL: ${WEBHOOK_URL:-}
       PORT: 3790

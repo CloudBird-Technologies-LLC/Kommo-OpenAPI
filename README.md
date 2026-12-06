@@ -24,7 +24,8 @@ Kommo has no public, free endpoint for messaging a customer from outside the CRM
 | Instances with their own session (embedded browser + remote sign-in) | 🧪 First version |
 | Send text · history · typing | ✅ Tested against a real account |
 | Live events (SSE + global and per-instance webhooks) | 🧪 First version |
-| Admin panel (`/manager`) with per-instance API keys and webhooks | 🧪 First version |
+| Admin panel (`/manager`): first-run setup, admin login, per-instance API keys and webhooks | 🧪 First version |
+| Built-in API docs with an endpoint tester (panel → *Documentation*) | 🧪 First version |
 | Docker image (Easypanel, Coolify, Dokploy, CapRover, Portainer, Komodo) | 🧪 First version |
 | Attachments (images, audio, documents) | ⏳ Not captured yet |
 
@@ -58,11 +59,14 @@ Every endpoint and event is documented in **[docs/protocol.md](docs/protocol.md)
 
 ## Deploy with Docker
 
-The image includes Node.js and Chromium. Mount a volume on **`/app/data`** and set **`API_KEY`**:
+The image includes Node.js and Chromium. Mount a volume on **`/app/data`** and start it:
 
 ```bash
-API_KEY=$(openssl rand -hex 32) docker compose up -d --build
+docker compose up -d --build
+docker compose logs kommo-openapi    # shows the one-time setup code
 ```
+
+Then open `/manager` and finish the [first-run setup](#first-run-setup).
 
 Step-by-step guides for **Easypanel**, Coolify, Dokploy, CapRover, Portainer and Komodo are in **[docs/deploy.md](docs/deploy.md)**.
 
@@ -71,34 +75,56 @@ Step-by-step guides for **Easypanel**, Coolify, Dokploy, CapRover, Portainer and
 ```bash
 npm install
 npx playwright install chromium          # on Linux: npx playwright install --with-deps chromium
-cp .env.example .env                     # set at least API_KEY and PUBLIC_URL
-npm start                                # http://localhost:3790
+cp .env.example .env                     # optional: PUBLIC_URL, WEBHOOK_URL…
+npm start                                # http://localhost:3790 — prints the setup code
 ```
 
 To open each instance's browser, the server tries, in order: `BROWSER_CHANNEL`, Chromium, Google Chrome, Microsoft Edge, and Playwright's headless Chromium. It uses the first one that launches on the machine.
 
+## First-run setup
+
+A fresh server has no administrator. The first time it starts, it prints a **setup code** in its logs:
+
+```
+  ╭──────────────────────────────────────────────────────────────╮
+  │  Kommo OpenAPI todavía no está configurado.                  │
+  │  Abre /manager y usa este código de instalación:             │
+  │      7F3A9C21                                                │
+  ╰──────────────────────────────────────────────────────────────╯
+```
+
+Open **`/manager`** and the setup wizard asks for:
+
+1. the **setup code** from the logs (so nobody else can claim a freshly deployed server). Set `SETUP_TOKEN` to choose it yourself;
+2. the **admin username** and **password** (at least 10 characters).
+
+When you finish, the panel shows the **global API key** (`kog_…`) once. You can see and regenerate it later in **Settings**. The account is stored in `data/admin.json`, with the password hashed (scrypt). To reset the server's admin account, stop it, delete that file and start it again.
+
 ## Admin panel
 
-Open **`/manager`** (e.g. `http://localhost:3790/manager`) and sign in with an API key:
+Open **`/manager`** (e.g. `http://localhost:3790/manager`) and sign in with your admin username and password. Panel sessions use an HttpOnly cookie and last 12 hours. You can also sign in with an instance key to manage only that instance.
 
 - **Instances:** create, connect (remote sign-in), sign out and delete, with live status.
 - **API key:** each instance gets its own key (`kop_…`). Show, copy and regenerate it from here.
 - **Webhook:** enable it, set the URL, pick events, choose per-event URLs (`<url>/<event>`), set an HMAC signing secret and extra headers. A **Send test** button is included.
 - **Logs:** the last 100 webhook deliveries, with status and timing.
 - **Endpoints:** ready-to-copy `curl` examples for the instance.
+- **Documentation:** every endpoint with its description and a built-in **tester**: pick the instance, fill in the parameters and the JSON body, send the request with your panel session or any API key, and see the status, timing and response. Live events (SSE) stream in the tester until you stop them. Each request can also be copied as `curl`.
+- **Settings:** show, copy and regenerate the global API key, and change the admin password (this signs out every panel session).
 
 ## API keys
 
 | Key | Where it comes from | Access |
 |---|---|---|
-| **Global** | `API_KEY` in `.env` | Everything: create and delete instances, regenerate keys, all instances |
+| **Global** (`kog_…`) | Created by the first-run setup (panel → *Settings*) | Everything: create and delete instances, regenerate keys, all instances |
+| **Env key** (optional) | `API_KEY` in `.env` | Same as the global key. Useful for automated deploys; it cannot be changed from the panel |
 | **Instance** (`kop_…`) | Created with the instance (panel → *API key*, or `GET /instances/:name/apikey`) | Only `/instances/<that-instance>/…`: send, history, events, webhook, sign-in |
 
 Send the key as `Authorization: Bearer <key>` **or** `apikey: <key>`.
 
 ## Usage
 
-Every route except `/health`, `/manager` and the sign-in page requires an API key (see above).
+Every route except `/health`, `/manager`, `/setup*`, `/auth/*` and the sign-in page requires an API key (see above). In the examples, `$API_KEY` is your global key (`kog_…`, from *Settings*).
 
 ### 1. Create an instance and sign in
 
@@ -166,7 +192,8 @@ Example `message` webhook payload:
 
 | Variable | Default | Description |
 |---|---|---|
-| `API_KEY` | — (required) | API key, at least 16 characters |
+| `SETUP_TOKEN` | random | Setup code for the first-run wizard. If empty, a random one is printed in the logs |
+| `API_KEY` | — | Optional extra global API key (at least 16 characters) |
 | `PORT` | `3790` | HTTP port |
 | `PUBLIC_URL` | auto | Public URL for sign-in links. If empty, taken from the proxy's `X-Forwarded-*` headers. Use HTTPS in production |
 | `DATA_DIR` | `./data/instances` | Instance profiles (sessions) |
@@ -180,8 +207,14 @@ Example `message` webhook payload:
 | Method | Route | Description |
 |---|---|---|
 | `GET` | `/health` | Liveness check (no key needed) |
-| `GET` | `/manager` | Admin panel (no key needed to load; it asks for one) |
-| `GET` | `/whoami` | Which key you are using: `{ admin, instance }` |
+| `GET` | `/manager` | Admin panel (no key needed to load; it asks you to sign in) |
+| `GET` | `/setup/status` | `{ configured }` — whether the first-run setup is done (no key needed) |
+| `POST` | `/setup` | First-run setup: `{ code, username, password }`. Returns the global `apiKey`. Only works once |
+| `POST` | `/auth/login` | Panel sign-in: `{ username, password }`. Sets the session cookie |
+| `POST` | `/auth/logout` | Ends the panel session |
+| `GET` | `/whoami` | Which credential you are using: `{ admin, instance, via, user }` |
+| `GET` | `/settings` | Admin username and global API key (admin only) |
+| `POST` | `/settings/apikey` | Regenerate the global API key (admin only) |
 | `GET` | `/instances` | List instances |
 | `POST` | `/instances` | Create and start an instance (global key only). Body: `{ "name" }`. Returns its `apiKey` and a sign-in link if needed |
 | `GET` | `/instances/:name` | Status: `starting`, `login_required`, `connecting`, `connected`, `error`, `stopped` |
@@ -223,7 +256,8 @@ Read [SECURITY.md](SECURITY.md). In short:
 
 - Session cookies and the browser profile (`data/`) are as sensitive as your Kommo session. Protect them like a password.
 - In production, serve the server over **HTTPS** (`PUBLIC_URL=https://…`). The sign-in page streams what you type.
-- Sign-in links expire after 15 minutes. The API key is compared in constant time.
+- Complete the first-run setup right after deploying: until then, anyone who can read the logs can create the admin.
+- The admin password is hashed with scrypt; panel sign-in is rate-limited. Sign-in links expire after 15 minutes. API keys are compared in constant time.
 
 ## Project structure
 
@@ -239,6 +273,7 @@ Kommo OpenAPI/
 │  ├─ realtime.js        # WebSockets: rtm (ws.kommo.com) and amojo (wsjo.kommo.com)
 │  ├─ sessions.js        # instances: one browser per instance, session, remote view
 │  ├─ server.js          # HTTP API + SSE + webhooks + remote sign-in + panel
+│  ├─ admin.js           # first-run setup, admin account, panel sessions, global key
 │  ├─ webhooks.js        # per-instance config: API key, webhook, delivery log
 │  └─ public/
 │     ├─ manager.html    # admin panel (/manager)
@@ -246,7 +281,7 @@ Kommo OpenAPI/
 ├─ examples/             # webhook and library usage
 ├─ scripts/
 │  └─ check-secrets.js   # npm run check:secrets: scans for sensitive data before publishing
-├─ data/                 # instance profiles (git-ignored)
+├─ data/                 # admin.json + instance profiles (git-ignored)
 ├─ captures/             # raw traffic captures (git-ignored)
 ├─ Dockerfile · docker-compose.yml · captain-definition
 ├─ CONTRIBUTING.md · SECURITY.md · LICENSE

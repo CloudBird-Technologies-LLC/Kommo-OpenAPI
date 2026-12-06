@@ -6,69 +6,142 @@
 <meta name="robots" content="noindex">
 <title>Kommo OpenAPI · Manager</title>
 <style>
-  :root { color-scheme: dark; --bg:#0b0a12; --panel:#12101c; --card:#17142a; --line:#2a2540; --text:#ece9f7; --muted:#9a93b8; --accent:#8b5cf6; --accent2:#a78bfa; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --r:12px; }
+  /* Tema claro inspirado en la interfaz de Kommo: barra lateral blanca con iconos, contenido gris claro,
+     tarjetas blancas, cabecera de ficha azul petróleo, acento azul y etiquetas verdes. */
+  :root { color-scheme: light;
+    --bg:#f5f5f5; --panel:#fff; --card:#fff; --line:#e3e6e9; --line2:#d5d9dd; --text:#313942; --muted:#92989b;
+    --accent:#4c8bf7; --accent-h:#3a79e6; --accent2:#2e6fdf; --teal:#1d3c4b; --teal2:#2a5163;
+    --ok:#4ca22c; --ok-bg:#e6f4da; --ok-line:#a5d189; --warn:#c47a00; --warn-bg:#fff3dc; --warn-line:#f2c46d;
+    --bad:#e2403d; --bad-bg:#fdeaea; --bad-line:#f3a6a4; --r:4px; }
   * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  body { margin:0; font:14px/1.45 "PT Sans", Arial, Helvetica, sans-serif; background:var(--bg); color:var(--text); }
   a { color:var(--accent2); }
   button, input, select, textarea { font:inherit; color:inherit; }
-  .btn { display:inline-flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:9px; padding:7px 12px; cursor:pointer; white-space:nowrap; }
-  .btn:hover { border-color:var(--accent); }
+  code { font-family:"PT Mono", ui-monospace, Consolas, monospace; font-size:12.5px; background:#eef1f4; padding:1px 4px; border-radius:3px; }
+
+  /* Botones al estilo Kommo: planos, esquinas pequeñas */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#fff; border:1px solid var(--line2); border-radius:3px; padding:8px 14px; cursor:pointer; white-space:nowrap; font-weight:700; font-size:13px; color:var(--text); transition:background .12s, border-color .12s; }
+  .btn:hover { background:#f6f8fa; border-color:#b9c0c6; }
   .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .btn.primary:hover { background:#7c4dee; }
-  .btn.danger { color:#fca5a5; } .btn.danger:hover { border-color:var(--bad); }
-  .btn.sm { padding:4px 9px; font-size:12px; }
+  .btn.primary:hover { background:var(--accent-h); border-color:var(--accent-h); }
+  .btn.danger { color:var(--bad); } .btn.danger:hover { border-color:var(--bad); background:var(--bad-bg); }
+  .btn.sm { padding:5px 10px; font-size:12px; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
-  input[type=text], input[type=password], input[type=url], textarea { width:100%; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:9px 11px; outline:none; }
-  input:focus, textarea:focus { border-color:var(--accent); }
-  label.field { display:block; margin:0 0 14px; } label.field > span { display:block; color:var(--muted); font-size:12px; margin-bottom:6px; }
-  .muted { color:var(--muted); } .mono { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12.5px; }
+  input[type=text], input[type=password], input[type=url], textarea, select { width:100%; background:#fff; border:1px solid var(--line2); border-radius:3px; padding:8px 10px; outline:none; }
+  input:focus, textarea:focus, select:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(76,139,247,.15); }
+  input[readonly] { background:#f7f8f9; }
+  label.field { display:block; margin:0 0 14px; } label.field > span { display:block; color:var(--muted); font-size:13px; margin-bottom:5px; }
+  .muted { color:var(--muted); } .mono { font-family:"PT Mono", ui-monospace, Consolas, monospace; font-size:12.5px; }
   .row { display:flex; gap:8px; align-items:center; } .grow { flex:1; } .wrap { flex-wrap:wrap; }
-  header { display:flex; align-items:center; gap:12px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
-  .logo { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#8b5cf6,#6d28d9); display:grid; place-items:center; font-weight:800; box-shadow:0 0 18px rgba(139,92,246,.45); }
-  header h1 { font-size:15px; margin:0; } header .ver { font-size:12px; color:var(--muted); }
-  main { max-width:1100px; margin:0 auto; padding:24px; }
+
+  /* Estructura: barra lateral de iconos + barra superior + contenido */
+  .rail { position:fixed; inset:0 auto 0 0; width:64px; background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; align-items:center; padding:12px 0; z-index:10; }
+  .rail .logo { margin-bottom:18px; }
+  .logo { width:34px; height:34px; display:grid; place-items:center; font:900 26px/1 "PT Sans", Arial, sans-serif; color:#1b1b1b; letter-spacing:-1px; }
+  .nav { display:flex; flex-direction:column; gap:4px; width:100%; }
+  .nav button, .rail .foot button { width:100%; background:none; border:0; border-left:3px solid transparent; padding:8px 0 7px; cursor:pointer; color:#6f7a85; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; }
+  .nav svg, .rail .foot svg { width:22px; height:22px; }
+  .nav button:hover, .rail .foot button:hover { color:var(--text); background:#f5f7f9; }
+  .nav button.on { color:var(--accent); background:#eef4fe; border-left-color:var(--accent); }
+  .rail .foot { margin-top:auto; width:100%; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#5aa0ff,#4c8bf7); color:#fff; display:grid; place-items:center; font-weight:700; }
+  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; height:54px; padding:0 24px; background:#fff; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; font-weight:700; } header .ver { font-size:12px; color:var(--muted); }
+  body.in { padding-left:64px; }
+  body:not(.in) .rail { display:none; }
+  main { max-width:1140px; margin:0 auto; padding:24px; }
+
+  /* Tarjetas y listas */
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:18px 20px; }
   .card h3 { margin:0; font-size:16px; }
-  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
-  .badge::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
-  .badge.connected { color:var(--ok); border-color:#14532d; } .badge.login_required { color:var(--warn); border-color:#78350f; }
-  .badge.error { color:var(--bad); border-color:#7f1d1d; } .badge.connecting, .badge.starting { color:var(--accent2); border-color:#4c1d95; }
-  .section-title { display:flex; align-items:center; gap:10px; margin:0 0 16px; } .section-title h2 { margin:0; font-size:18px; }
-  .empty { text-align:center; padding:48px 16px; color:var(--muted); border:1px dashed var(--line); border-radius:var(--r); }
-  .login { max-width:420px; margin:12vh auto; }
+  .list { background:#fff; border:1px solid var(--line); border-radius:var(--r); }
+  .item { display:flex; align-items:center; gap:14px; padding:14px 18px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .item:last-child { border-bottom:0; } .item:hover { background:#f7f9fb; }
+  .item .av { width:44px; height:44px; flex:none; border-radius:50%; background:linear-gradient(135deg,#5b7f95,#1d3c4b); color:#fff; display:grid; place-items:center; font-weight:700; font-size:17px; position:relative; }
+  .item .av::after { content:''; position:absolute; right:-1px; bottom:-1px; width:12px; height:12px; border-radius:50%; border:2px solid #fff; background:var(--muted); }
+  .item .av.connected::after { background:var(--ok); } .item .av.login_required::after { background:#f2a516; } .item .av.error::after { background:var(--bad); }
+  .item b { font-size:15px; } .item .sub { color:var(--muted); font-size:13px; }
+
+  /* Etiquetas tipo "Chats abiertos" / "A101" */
+  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; line-height:1; padding:4px 8px; border-radius:3px; border:1px solid var(--line2); color:#5d6770; background:#f2f4f6; font-weight:700; }
+  .badge.connected { color:#3f7f24; border-color:var(--ok-line); background:var(--ok-bg); }
+  .badge.login_required { color:var(--warn); border-color:var(--warn-line); background:var(--warn-bg); }
+  .badge.error { color:var(--bad); border-color:var(--bad-line); background:var(--bad-bg); }
+  .badge.connecting, .badge.starting { color:var(--accent2); border-color:#b5cffb; background:#eef4fe; }
+  .section-title { display:flex; align-items:center; gap:10px; margin:0 0 16px; flex-wrap:wrap; } .section-title h2 { margin:0; font-size:20px; font-weight:700; }
+  .empty { text-align:center; padding:48px 16px; color:var(--muted); border:1px dashed var(--line2); border-radius:var(--r); background:#fff; }
+  .login { max-width:420px; margin:10vh auto; padding:32px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+  .login .logo { margin:0 auto 14px; font-size:40px; width:auto; height:auto; }
+  .login h2 { text-align:center; }
+
+  /* Ficha de instancia: cabecera azul petróleo como la ficha de un lead */
+  .lead { background:var(--teal); color:#fff; border-radius:var(--r) var(--r) 0 0; padding:18px 22px 0; }
+  .lead h2 { margin:0; font-size:24px; font-weight:400; }
+  .lead .back { color:#9fb5c1; margin:0 0 8px; } .lead .back:hover { color:#fff; }
+  .lead .badge { background:rgba(255,255,255,.08); }
+  .lead .badge.connected { color:#a8e08a; border-color:#5c8f43; } .lead .badge.login_required { color:#ffd27a; border-color:#9b7a2f; } .lead .badge.error { color:#ffaaa8; border-color:#a54a48; }
+  .lead .tabs { border:0; margin:16px 0 0; }
+  .lead .tab { color:#8ea6b3; font-weight:700; border-bottom-width:3px; padding:10px 0; margin-right:22px; }
+  .lead .tab:hover { color:#dfe8ed; } .lead .tab.on { color:#fff; border-bottom-color:#fff; }
+  .lead + #pane { background:#fff; border:1px solid var(--line); border-top:0; border-radius:0 0 var(--r) var(--r); padding:22px; }
+  #pane .card { border-color:var(--line); }
   .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:18px 0; overflow-x:auto; }
-  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:9px 14px; cursor:pointer; color:var(--muted); }
+  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:9px 14px; cursor:pointer; color:var(--muted); white-space:nowrap; }
   .tab.on { color:var(--text); border-bottom-color:var(--accent); }
   .switch { position:relative; width:40px; height:22px; flex:none; } .switch input { opacity:0; width:0; height:0; }
-  .switch span { position:absolute; inset:0; background:var(--line); border-radius:999px; transition:.15s; cursor:pointer; }
-  .switch span::after { content:''; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.15s; }
+  .switch span { position:absolute; inset:0; background:#cfd5da; border-radius:999px; transition:.15s; cursor:pointer; }
+  .switch span::after { content:''; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.15s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
   .switch input:checked + span { background:var(--accent); } .switch input:checked + span::after { transform:translateX(18px); }
   .opt { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--line); }
-  .opt:last-child { border-bottom:0; } .opt b { display:block; font-weight:600; } .opt small { color:var(--muted); }
+  .opt:last-child { border-bottom:0; } .opt b { display:block; font-weight:700; } .opt small { color:var(--muted); }
   .events { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
-  .ev { display:flex; gap:9px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); cursor:pointer; }
+  .ev { display:flex; gap:9px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:3px; background:#fafbfc; cursor:pointer; }
   .ev input { margin-top:3px; accent-color:var(--accent); } .ev small { display:block; color:var(--muted); }
-  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:500; font-size:12px; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:400; font-size:13px; }
   .ok { color:var(--ok); } .bad { color:var(--bad); }
-  .method { display:inline-block; min-width:58px; text-align:center; font-size:11px; font-weight:700; padding:2px 6px; border-radius:6px; }
-  .GET { background:#0c4a6e; color:#7dd3fc; } .POST { background:#14532d; color:#86efac; } .PUT { background:#713f12; color:#fde68a; } .DELETE { background:#7f1d1d; color:#fca5a5; }
-  pre { margin:8px 0 0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 12px; overflow:auto; white-space:pre; }
+  .method { display:inline-block; min-width:58px; text-align:center; font-size:11px; font-weight:700; padding:3px 6px; border-radius:3px; letter-spacing:.02em; }
+  .GET { background:#e3eefe; color:#2e6fdf; } .POST { background:var(--ok-bg); color:#3f7f24; } .PUT { background:var(--warn-bg); color:#a86800; } .DELETE { background:var(--bad-bg); color:var(--bad); }
+  pre { margin:8px 0 0; background:#f7f8fa; border:1px solid var(--line); border-radius:3px; padding:10px 12px; overflow:auto; white-space:pre; }
+  pre.resp { background:#1d3c4b; color:#e3edf2; border-color:#1d3c4b; }
   .ep { padding:14px 0; border-bottom:1px solid var(--line); } .ep:last-child { border-bottom:0; }
-  .toast { position:fixed; right:20px; bottom:20px; background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent); padding:10px 14px; border-radius:9px; box-shadow:0 10px 30px rgba(0,0,0,.4); z-index:50; max-width:360px; }
+  .toast { position:fixed; right:20px; bottom:20px; background:#fff; border:1px solid var(--line); border-left:4px solid var(--accent); padding:12px 16px; border-radius:3px; box-shadow:0 6px 24px rgba(0,0,0,.12); z-index:50; max-width:360px; }
   .toast.bad { border-left-color:var(--bad); }
   .back { background:none; border:0; color:var(--muted); cursor:pointer; padding:0; margin-bottom:10px; } .back:hover { color:var(--text); }
   .kv { display:grid; grid-template-columns:1fr 1.6fr auto; gap:8px; margin-bottom:8px; }
+
+  /* Documentación */
+  .docs { display:grid; grid-template-columns:290px 1fr; gap:16px; align-items:start; }
+  .docs aside { position:sticky; top:78px; max-height:calc(100vh - 100px); overflow:auto; padding:12px 0; }
+  .docs aside > p { padding:0 16px; }
+  .docs > section { min-width:0; }
+  .docs aside h4 { margin:16px 16px 6px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  .docs aside button { display:flex; gap:10px; align-items:center; width:100%; text-align:left; background:none; border:0; border-left:3px solid transparent; padding:7px 13px; cursor:pointer; }
+  .docs aside button:hover { background:#f5f7f9; } .docs aside button.on { background:#eef4fe; border-left-color:var(--accent); }
+  .docs aside .method { min-width:50px; font-size:10px; }
+  textarea.code { min-height:150px; font-family:"PT Mono", ui-monospace, Consolas, monospace; font-size:12.5px; resize:vertical; }
+  .resp { max-height:420px; }
+  @media (max-width:860px) { .docs { grid-template-columns:1fr; } .docs aside { position:static; max-height:none; } main { padding:16px; } }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
+<aside class="rail">
+  <div class="logo" title="Kommo OpenAPI">K</div>
+  <nav id="nav" class="nav" hidden>
+    <button data-view="instances" title="Instancias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>Instancias</button>
+    <button data-view="docs" title="Documentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Docs</button>
+    <button data-view="settings" title="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+  </nav>
+  <div class="foot">
+    <button id="logout" title="Cerrar sesión" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Salir</button>
+    <div class="avatar" id="avatar" title="">A</div>
+  </div>
+</aside>
 <header>
-  <div class="logo">K</div>
-  <div><h1>Kommo OpenAPI</h1><div class="ver" id="ver">Manager</div></div>
+  <div><h1 id="title">Kommo OpenAPI</h1><div class="ver" id="ver">Manager</div></div>
   <div class="grow"></div>
   <span class="badge" id="role" hidden></span>
-  <button class="btn sm" id="logout" hidden>Salir</button>
 </header>
 <main id="app"></main>
 
@@ -85,10 +158,13 @@
   let meta = null, role = null, timers = [];
 
   // ---------- API ----------
+  // Con clave (modo instancia) se envía en la cabecera; como administrador va la cookie de sesión
+  // del panel más la cabecera X-KOP-Panel que el servidor exige contra CSRF.
+  const authHeaders = () => (key ? { Authorization: 'Bearer ' + key } : { 'X-KOP-Panel': '1' });
   async function api(method, path, body) {
-    const r = await fetch(path, { method, headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(path, { method, headers: { ...authHeaders(), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { signOut(); throw new Error('Clave no válida'); }
+    if (r.status === 401) { key = ''; sessionStorage.removeItem('kop_key'); renderLogin('Tu sesión caducó. Vuelve a entrar.'); throw new Error('Sesión caducada'); }
     if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
     return j;
   }
@@ -101,44 +177,121 @@
   const every = (fn, ms) => timers.push(setInterval(fn, ms));
 
   // ---------- Sesión ----------
-  function signOut() { key = ''; sessionStorage.removeItem('kop_key'); stop(); renderLogin(); }
+  async function signOut() {
+    if (!key) await fetch('/auth/logout', { method: 'POST', headers: { 'X-KOP-Panel': '1' } }).catch(() => {});
+    key = ''; sessionStorage.removeItem('kop_key'); stop(); renderLogin();
+  }
   document.getElementById('logout').onclick = signOut;
 
-  function renderLogin(error) {
-    stop();
-    document.getElementById('logout').hidden = true; document.getElementById('role').hidden = true;
+  const TITLES = { instances: 'Instancias', docs: 'Documentación de la API', settings: 'Ajustes' };
+  const setTitle = (t) => { document.getElementById('title').textContent = t; };
+  const chrome = (on) => {
+    document.body.classList.toggle('in', on); if (!on) setTitle('Kommo OpenAPI');
+    document.getElementById('logout').hidden = !on; document.getElementById('role').hidden = !on;
+    document.getElementById('nav').hidden = !on || role !== 'admin';
+  };
+
+  // Primer arranque: crear la cuenta de administrador
+  function renderSetup(error) {
+    stop(); chrome(false);
+    $app.innerHTML = `
+      <div class="card login" style="max-width:480px">
+        <div class="logo">K</div>
+        <div style="text-align:center;margin-bottom:12px"><span class="badge connecting">Configuración inicial</span></div>
+        <h2 style="margin:0 0 6px">Bienvenido a Kommo OpenAPI</h2>
+        <p class="muted" style="margin:0 0 20px;text-align:center">Crea la cuenta de administrador con la que entrarás a este panel para gestionar instancias, claves y webhooks.</p>
+        <form id="sf" autocomplete="off">
+          <label class="field"><span>Código de instalación — aparece en los logs del servidor (o el valor de SETUP_TOKEN)</span><input type="text" id="s-code" class="mono" required autofocus placeholder="p. ej. 7F3A9C21"></label>
+          <label class="field"><span>Usuario administrador</span><input type="text" id="s-user" required minlength="3" maxlength="64" value="admin" autocomplete="username"></label>
+          <label class="field"><span>Contraseña (mínimo 10 caracteres)</span><input type="password" id="s-pass" required minlength="10" autocomplete="new-password"></label>
+          <label class="field"><span>Repite la contraseña</span><input type="password" id="s-pass2" required minlength="10" autocomplete="new-password"></label>
+          ${error ? `<p class="bad" style="margin:-6px 0 12px">${esc(error)}</p>` : ''}
+          <button class="btn primary" style="width:100%;justify-content:center">Crear administrador</button>
+        </form>
+      </div>`;
+    document.getElementById('sf').onsubmit = async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('s-pass').value;
+      if (password !== document.getElementById('s-pass2').value) return renderSetup('Las contraseñas no coinciden');
+      const r = await fetch('/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        code: document.getElementById('s-code').value, username: document.getElementById('s-user').value.trim(), password }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return renderSetup(j.error || 'No se pudo completar la configuración');
+      $app.innerHTML = `
+        <div class="card login" style="max-width:560px">
+          <h2 style="margin:0 0 6px">✅ Servidor configurado</h2>
+          <p class="muted">Esta es la <b>API key global</b> para tus integraciones (acceso total). Guárdala en un lugar seguro; también la verás en <b>Ajustes</b>.</p>
+          <div class="row" style="margin:14px 0"><input type="text" class="mono grow" readonly value="${esc(j.apiKey)}"><button class="btn" id="cpk">Copiar</button></div>
+          <button class="btn primary" id="go" style="width:100%;justify-content:center">Ir al panel</button>
+        </div>`;
+      document.getElementById('cpk').onclick = () => copy(j.apiKey);
+      document.getElementById('go').onclick = () => boot().catch(() => renderLogin());
+    };
+  }
+
+  function renderLogin(error, withKey) {
+    stop(); chrome(false);
     $app.innerHTML = `
       <div class="card login">
-        <h2 style="margin:0 0 6px">Acceder al panel</h2>
-        <p class="muted" style="margin:0 0 18px">Usa la <b>API key global</b> (API_KEY del servidor) para administrar todo, o la clave de una instancia para ver solo esa.</p>
+        <div class="logo">K</div>
+        <h2 style="margin:0 0 6px">Kommo OpenAPI</h2>
+        <p class="muted" style="margin:0 0 20px;text-align:center">${withKey ? 'Entra con la clave de una instancia para ver y configurar solo esa instancia.' : 'Entra con la cuenta de administrador creada en la configuración inicial.'}</p>
         <form id="f">
-          <label class="field"><span>API key</span><input type="password" id="k" autocomplete="off" autofocus placeholder="kop_… o la API_KEY global"></label>
+          ${withKey
+            ? '<label class="field"><span>Clave de la instancia</span><input type="password" id="k" autocomplete="off" autofocus placeholder="kop_…"></label>'
+            : `<label class="field"><span>Usuario</span><input type="text" id="u" autocomplete="username" autofocus></label>
+               <label class="field"><span>Contraseña</span><input type="password" id="p" autocomplete="current-password"></label>`}
           ${error ? `<p class="bad" style="margin:-6px 0 12px">${esc(error)}</p>` : ''}
           <button class="btn primary" style="width:100%;justify-content:center">Entrar</button>
         </form>
+        <p style="margin:16px 0 0;text-align:center"><a href="#" id="alt">${withKey ? '← Entrar como administrador' : 'Entrar con la clave de una instancia'}</a></p>
       </div>`;
+    document.getElementById('alt').onclick = (e) => { e.preventDefault(); renderLogin(null, !withKey); };
     document.getElementById('f').onsubmit = async (e) => {
-      e.preventDefault(); key = document.getElementById('k').value.trim();
-      try { await boot(); sessionStorage.setItem('kop_key', key); } catch (err) { key = ''; renderLogin(err.message); }
+      e.preventDefault();
+      if (withKey) {
+        key = document.getElementById('k').value.trim();
+        try { await boot(); sessionStorage.setItem('kop_key', key); } catch (err) { key = ''; renderLogin(err.message, true); }
+        return;
+      }
+      const r = await fetch('/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('u').value.trim(), password: document.getElementById('p').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return renderLogin(j.error || 'No se pudo entrar');
+      key = ''; sessionStorage.removeItem('kop_key');
+      boot().catch((err) => renderLogin(err.message));
     };
   }
 
   async function boot() {
+    const st = await fetch('/setup/status').then((r) => r.json()).catch(() => ({ configured: true }));
+    if (!st.configured) return renderSetup();
+    const w = await fetch('/whoami', { headers: key ? { Authorization: 'Bearer ' + key } : {} });
+    if (w.status === 401) { if (key) throw new Error('Clave no válida'); return renderLogin(); }
+    const who = await w.json();
     meta = await api('GET', '/meta');
-    const who = await api('GET', '/whoami');
     role = who.admin ? 'admin' : 'instance';
     document.getElementById('ver').textContent = 'Manager · v' + meta.version;
-    const rb = document.getElementById('role'); rb.hidden = false; rb.textContent = role === 'admin' ? 'Administrador' : 'Clave de instancia';
-    document.getElementById('logout').hidden = false;
+    const rb = document.getElementById('role'); rb.textContent = role === 'admin' ? (who.user ? 'Administrador · ' + who.user : 'Administrador (API key)') : 'Clave de instancia';
+    const av = document.getElementById('avatar'); av.textContent = (who.user || (role === 'admin' ? 'A' : 'I'))[0].toUpperCase(); av.title = rb.textContent;
+    chrome(true);
     if (role === 'instance') return renderInstance(who.instance);
-    renderList();
+    go('instances');
   }
+
+  function go(view) {
+    document.querySelectorAll('#nav [data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+    setTitle(TITLES[view]);
+    if (view === 'instances') return renderList();
+    if (view === 'docs') return renderDocs();
+    if (view === 'settings') return renderSettings();
+  }
+  document.querySelectorAll('#nav [data-view]').forEach((b) => b.onclick = () => go(b.dataset.view));
 
   // ---------- Lista de instancias ----------
   async function renderList() {
     stop();
     $app.innerHTML = `
-      <div class="section-title"><h2>Instancias</h2><div class="grow"></div>
+      <div class="section-title"><h2>Instancias</h2><span class="badge">Total: <span id="cnt">…</span></span><div class="grow"></div>
         <form id="nf" class="row"><input type="text" id="nn" placeholder="nombre-de-instancia" style="width:220px" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}" required>
         <button class="btn primary">+ Nueva instancia</button></form></div>
       <div id="list"><div class="empty">Cargando…</div></div>
@@ -155,18 +308,20 @@
     const paint = async () => {
       let list; try { list = await api('GET', '/instances'); } catch { return; }
       const el = document.getElementById('list'); if (!el) return;
+      const c = document.getElementById('cnt'); if (c) c.textContent = list.length;
       if (!list.length) { el.innerHTML = '<div class="empty">No hay instancias todavía. Crea la primera con el botón de arriba.</div>'; return; }
-      el.innerHTML = '<div class="grid">' + list.map((i) => `
-        <div class="card">
-          <div class="row"><h3 class="grow">${esc(i.name)}</h3><span class="badge ${esc(i.status)}">${esc(STATUS[i.status] || i.status)}</span></div>
-          <p class="muted" style="margin:8px 0 14px">${i.subdomain ? esc(i.subdomain) + '.kommo.com' : 'Sin cuenta conectada'}${i.error ? ` · <span class="bad">${esc(i.error)}</span>` : ''}</p>
-          <div class="row wrap">
-            <button class="btn sm primary" data-open="${esc(i.name)}">Gestionar</button>
-            ${i.status !== 'connected' ? `<button class="btn sm" data-login="${esc(i.name)}">Conectar</button>` : ''}
+      el.innerHTML = '<div class="list">' + list.map((i) => `
+        <div class="item" data-open="${esc(i.name)}">
+          <div class="av ${esc(i.status)}">${esc(i.name[0].toUpperCase())}</div>
+          <div class="grow" style="min-width:0">
+            <div class="row"><b>${esc(i.name)}</b><span class="badge ${esc(i.status)}">${esc(STATUS[i.status] || i.status)}</span></div>
+            <div class="sub">${i.subdomain ? esc(i.subdomain) + '.kommo.com' : 'Sin cuenta conectada'}${i.error ? ` · <span class="bad">${esc(i.error)}</span>` : ''}</div>
           </div>
+          ${i.status !== 'connected' ? `<button class="btn sm" data-login="${esc(i.name)}">Conectar</button>` : ''}
+          <button class="btn sm primary" data-open="${esc(i.name)}">Gestionar</button>
         </div>`).join('') + '</div>';
       el.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => renderInstance(b.dataset.open));
-      el.querySelectorAll('[data-login]').forEach((b) => b.onclick = () => connect(b.dataset.login));
+      el.querySelectorAll('[data-login]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); connect(b.dataset.login); });
     };
     await paint(); every(paint, 5000);
   }
@@ -181,13 +336,16 @@
     stop();
     const n = encodeURIComponent(name);
     $app.innerHTML = `
-      ${role === 'admin' ? '<button class="back" id="back">← Instancias</button>' : ''}
-      <div class="row"><h2 style="margin:0" class="grow">${esc(name)}</h2><span class="badge" id="st">…</span></div>
-      <div class="tabs">
-        ${[['overview','Resumen'],['apikey','API key'],['webhook','Webhook'],['logs','Registros'],['endpoints','Endpoints']].map(([id, t]) => `<button class="tab ${id === tab ? 'on' : ''}" data-tab="${id}">${t}</button>`).join('')}
+      <div class="lead">
+        ${role === 'admin' ? '<button class="back" id="back">‹ Instancias</button>' : ''}
+        <div class="row"><h2 class="grow">${esc(name)}</h2><span class="badge" id="st">…</span></div>
+        <div class="tabs">
+          ${[['overview','Principal'],['apikey','API key'],['webhook','Webhook'],['logs','Registros'],['endpoints','Endpoints']].map(([id, t]) => `<button class="tab ${id === tab ? 'on' : ''}" data-tab="${id}">${t}</button>`).join('')}
+        </div>
       </div>
       <div id="pane"></div>`;
-    if (role === 'admin') document.getElementById('back').onclick = renderList;
+    setTitle('Instancia · ' + name);
+    if (role === 'admin') document.getElementById('back').onclick = () => go('instances');
     document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => renderInstance(name, b.dataset.tab));
     const pane = document.getElementById('pane');
     const status = async () => {
@@ -221,7 +379,7 @@
     const del = document.getElementById('a-del');
     if (del) del.onclick = async () => {
       if (prompt(`Esto borra la instancia, su sesión y su configuración. Escribe "${name}" para confirmar:`) !== name) return;
-      try { await api('DELETE', `/instances/${n}`); toast('Instancia eliminada'); renderList(); } catch (e) { toast(e.message, true); }
+      try { await api('DELETE', `/instances/${n}`); toast('Instancia eliminada'); go('instances'); } catch (e) { toast(e.message, true); }
     };
   }
 
@@ -346,7 +504,167 @@
     pane.querySelectorAll('[data-cp]').forEach((b) => b.onclick = () => copy(list[b.dataset.cp][3]));
   }
 
-  if (key) boot().catch(() => renderLogin()); else renderLogin();
+  // ---------- Documentación + probador de endpoints ----------
+  const DOCS = [
+    { g: 'Mensajería', m: 'POST', p: '/instances/{name}/messages', t: 'Enviar un mensaje de texto',
+      d: 'Envía texto a una conversación. Indica <code>talk_id</code> (número de la conversación en Kommo) o <code>chat_id</code> (UUID del chat). <code>silent</code> evita notificar a otros usuarios.',
+      body: { talk_id: 42, text: 'Hola desde Kommo OpenAPI' } },
+    { g: 'Mensajería', m: 'POST', p: '/instances/{name}/typing', t: 'Mostrar "escribiendo…"', d: 'Muestra el indicador de escritura al cliente durante unos 5 segundos.', body: { talk_id: 42 } },
+    { g: 'Mensajería', m: 'GET', p: '/instances/{name}/chats/{chatId}/messages', t: 'Historial de un chat', d: 'Últimos mensajes de un chat. <code>limit</code>: 1–100 (20 por defecto).', q: { limit: '20' } },
+    { g: 'Mensajería', m: 'GET', p: '/instances/{name}/talks/{talkId}', t: 'Datos de una conversación', d: 'Chat, contacto y lead asociados a una conversación.' },
+    { g: 'Mensajería', m: 'GET', p: '/instances/{name}/events', t: 'Eventos en vivo (SSE)', d: 'Flujo Server-Sent Events con <code>message</code>, <code>sent</code>, <code>typing</code>, <code>delivery</code>, <code>talk</code> e <code>instance</code>. El probador lo muestra en tiempo real hasta que pulses Detener.', sse: true },
+    { g: 'Instancias', m: 'GET', p: '/instances', t: 'Listar instancias', d: 'Con una clave de instancia solo devuelve esa instancia.' },
+    { g: 'Instancias', m: 'POST', p: '/instances', t: 'Crear instancia', d: 'Crea una instancia (un navegador propio) y devuelve su clave <code>kop_</code> y el enlace de inicio de sesión remoto.', body: { name: 'ventas' }, admin: true },
+    { g: 'Instancias', m: 'GET', p: '/instances/{name}', t: 'Estado de una instancia', d: 'Estado (<code>connected</code>, <code>login_required</code>…), cuenta y usuario conectados.' },
+    { g: 'Instancias', m: 'POST', p: '/instances/{name}/login', t: 'Enlace de inicio de sesión', d: 'Genera un enlace de un solo uso (15 min) para iniciar sesión en Kommo desde la vista remota.' },
+    { g: 'Instancias', m: 'POST', p: '/instances/{name}/logout', t: 'Cerrar sesión de Kommo', d: 'Cierra la sesión de Kommo de la instancia; la instancia se conserva.' },
+    { g: 'Instancias', m: 'DELETE', p: '/instances/{name}', t: 'Eliminar instancia', d: 'Elimina la instancia, su navegador y su configuración. No se puede deshacer.', admin: true },
+    { g: 'Claves y webhooks', m: 'GET', p: '/instances/{name}/apikey', t: 'Ver la clave de la instancia', d: 'Clave <code>kop_</code> que solo da acceso a esta instancia.' },
+    { g: 'Claves y webhooks', m: 'POST', p: '/instances/{name}/apikey', t: 'Regenerar la clave de la instancia', d: 'La clave anterior deja de funcionar al instante.', admin: true },
+    { g: 'Claves y webhooks', m: 'GET', p: '/instances/{name}/webhook', t: 'Ver el webhook', d: 'Configuración actual y eventos disponibles.' },
+    { g: 'Claves y webhooks', m: 'PUT', p: '/instances/{name}/webhook', t: 'Configurar el webhook', d: '<code>byEvents</code> envía cada evento a <code>url/evento</code>. Con <code>secret</code> se firma cada envío en <code>X-Kommo-OpenAPI-Signature</code> (HMAC-SHA256).',
+      body: { enabled: true, url: 'https://tu-servidor.com/kommo', events: ['message', 'sent'], byEvents: false, secret: '', headers: {} } },
+    { g: 'Claves y webhooks', m: 'POST', p: '/instances/{name}/webhook/test', t: 'Enviar webhook de prueba', d: 'Envía un evento <code>test</code> a la URL configurada aunque el webhook esté desactivado.' },
+    { g: 'Claves y webhooks', m: 'GET', p: '/instances/{name}/webhook/logs', t: 'Registro de entregas', d: 'Últimas 100 entregas con su estado HTTP y duración.' },
+    { g: 'Servidor', m: 'GET', p: '/whoami', t: '¿Quién soy?', d: 'Indica si la credencial usada es de administrador o de una instancia.' },
+    { g: 'Servidor', m: 'GET', p: '/meta', t: 'Información del servidor', d: 'Versión, eventos y URL pública detectada.' },
+    { g: 'Servidor', m: 'GET', p: '/health', t: 'Salud', d: 'Público, sin autenticación. Lo usa el healthcheck de Docker.', open: true },
+  ];
+
+  let sseCtl = null;
+  async function renderDocs(sel = 0) {
+    stop(); if (sseCtl) { sseCtl.abort(); sseCtl = null; }
+    const insts = await api('GET', '/instances').catch(() => []);
+    const groups = [...new Set(DOCS.map((e) => e.g))];
+    $app.innerHTML = `
+      <div class="docs">
+        <aside class="list">
+          <p class="muted" style="margin:0 0 4px;font-size:12px">Autenticación: <span class="mono">Authorization: Bearer &lt;clave&gt;</span> o cabecera <span class="mono">apikey</span>. La clave global (<span class="mono">kog_</span>) da acceso total; la de una instancia (<span class="mono">kop_</span>), solo a esa instancia.</p>
+          ${groups.map((g) => `<h4>${esc(g)}</h4>` + DOCS.map((e, i) => e.g !== g ? '' : `<button data-i="${i}" class="${i === sel ? 'on' : ''}"><span class="method ${e.m}">${e.m}</span><span>${esc(e.t)}</span></button>`).join('')).join('')}
+        </aside>
+        <section class="card" id="ep"></section>
+      </div>`;
+    document.querySelectorAll('.docs aside [data-i]').forEach((b) => b.onclick = () => renderDocs(+b.dataset.i));
+    const e = DOCS[sel], pane = document.getElementById('ep');
+    const params = [...e.p.matchAll(/\{(\w+)\}/g)].map((x) => x[1]);
+    const def = { name: insts[0]?.name || '', chatId: '', talkId: '42' };
+    pane.innerHTML = `
+      <div class="row" style="gap:10px;flex-wrap:wrap"><span class="method ${e.m}">${e.m}</span><span class="mono" style="font-size:14px">${esc(e.p)}</span>${e.admin ? '<span class="badge">Solo administrador</span>' : ''}${e.open ? '<span class="badge">Público</span>' : ''}</div>
+      <h3 style="margin:12px 0 6px">${esc(e.t)}</h3>
+      <p class="muted" style="margin:0 0 16px">${e.d}</p>
+      <h4 style="margin:0 0 10px">Probar</h4>
+      ${params.map((p) => p === 'name'
+        ? `<label class="field"><span>Instancia <span class="mono">{name}</span></span>${insts.length ? `<select id="pp-name" style="width:100%">${insts.map((x) => `<option>${esc(x.name)}</option>`).join('')}</select>` : '<input type="text" id="pp-name" placeholder="nombre de la instancia">'}</label>`
+        : `<label class="field"><span>Parámetro <span class="mono">{${p}}</span></span><input type="text" id="pp-${p}" class="mono" value="${esc(def[p])}" placeholder="${p === 'chatId' ? 'UUID del chat' : ''}"></label>`).join('')}
+      ${e.q ? Object.entries(e.q).map(([k, v]) => `<label class="field"><span>Query <span class="mono">${k}</span></span><input type="text" id="pq-${k}" class="mono" value="${esc(v)}"></label>`).join('') : ''}
+      ${e.body ? `<label class="field"><span>Cuerpo JSON</span><textarea id="pbody" class="code">${esc(JSON.stringify(e.body, null, 2))}</textarea></label>` : ''}
+      ${e.open ? '' : `<label class="field"><span>Credencial</span><select id="pauth" style="width:100%">
+          ${key ? '<option value="key">Clave con la que entraste al panel</option>' : '<option value="session">Sesión del panel (administrador)</option>'}
+          <option value="custom">Otra clave API…</option></select></label>
+        <label class="field" id="pkey-w" hidden><span>Clave API (kog_… o kop_…)</span><input type="password" id="pkey" class="mono" autocomplete="off"></label>`}
+      <div class="row" style="gap:8px"><button class="btn primary" id="send">${e.sse ? 'Conectar' : 'Enviar petición'}</button><button class="btn" id="stopsse" hidden>Detener</button><button class="btn" id="cpcurl">Copiar curl</button><span class="muted grow" id="pstat"></span></div>
+      <pre class="mono resp" id="pout" hidden></pre>`;
+    const authSel = document.getElementById('pauth');
+    if (authSel) authSel.onchange = () => { document.getElementById('pkey-w').hidden = authSel.value !== 'custom'; };
+    const build = () => {
+      let path = e.p;
+      for (const p of params) {
+        const v = document.getElementById('pp-' + p).value.trim();
+        if (!v) throw new Error(`Falta el parámetro {${p}}`);
+        path = path.replace(`{${p}}`, encodeURIComponent(v));
+      }
+      const qs = e.q ? new URLSearchParams(Object.keys(e.q).map((k) => [k, document.getElementById('pq-' + k).value.trim()]).filter(([, v]) => v)).toString() : '';
+      let body;
+      if (e.body) { const raw = document.getElementById('pbody').value.trim(); try { body = raw ? JSON.stringify(JSON.parse(raw)) : undefined; } catch { throw new Error('El cuerpo no es JSON válido'); } }
+      const mode = authSel ? authSel.value : 'none';
+      const headers = {};
+      if (mode === 'session') headers['X-KOP-Panel'] = '1';
+      if (mode === 'key') headers.Authorization = 'Bearer ' + key;
+      if (mode === 'custom') { const k = document.getElementById('pkey').value.trim(); if (!k) throw new Error('Escribe la clave API'); headers.Authorization = 'Bearer ' + k; }
+      if (body) headers['Content-Type'] = 'application/json';
+      return { url: path + (qs ? '?' + qs : ''), headers, body, mode };
+    };
+    const out = document.getElementById('pout'), stat = document.getElementById('pstat');
+    const show = (text) => { out.hidden = false; out.textContent = text; };
+    document.getElementById('cpcurl').onclick = () => {
+      try {
+        const b = build(), base = meta.publicUrl.replace(/\/$/, '');
+        const auth = b.mode === 'none' ? '' : ` \\\n  -H "Authorization: Bearer ${b.mode === 'custom' ? '<CLAVE>' : '<TU_CLAVE_API>'}"`;
+        copy(`curl ${e.sse ? '-N ' : ''}${e.m !== 'GET' ? '-X ' + e.m + ' ' : ''}"${base}${b.url}"${auth}${b.body ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${b.body.replace(/'/g, "'\\''")}'` : ''}`);
+      } catch (err) { toast(err.message, true); }
+    };
+    document.getElementById('send').onclick = async () => {
+      let b; try { b = build(); } catch (err) { return toast(err.message, true); }
+      if (e.m === 'DELETE' && !confirm(`¿Seguro? ${e.m} ${b.url}`)) return;
+      const t0 = performance.now();
+      stat.textContent = 'Enviando…'; stat.className = 'muted grow';
+      if (e.sse) {
+        sseCtl = new AbortController(); const ctl = sseCtl;
+        document.getElementById('stopsse').hidden = false;
+        document.getElementById('stopsse').onclick = () => ctl.abort();
+        show('');
+        try {
+          const r = await fetch(b.url, { headers: b.headers, signal: ctl.signal });
+          stat.textContent = `${r.status} ${r.statusText} · conectado, esperando eventos…`; stat.className = (r.ok ? 'ok' : 'bad') + ' grow';
+          const rd = r.body.getReader(), dec = new TextDecoder();
+          for (;;) { const { value, done } = await rd.read(); if (done) break; out.textContent += dec.decode(value, { stream: true }); out.scrollTop = out.scrollHeight; }
+          stat.textContent = 'Conexión cerrada';
+        } catch (err) { stat.textContent = err.name === 'AbortError' ? 'Detenido' : 'Error: ' + err.message; }
+        document.getElementById('stopsse').hidden = true;
+        return;
+      }
+      try {
+        const r = await fetch(b.url, { method: e.m, headers: b.headers, body: b.body });
+        const ms = Math.round(performance.now() - t0), text = await r.text();
+        stat.textContent = `${r.status} ${r.statusText} · ${ms} ms`; stat.className = (r.ok ? 'ok' : 'bad') + ' grow';
+        let pretty = text; try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+        show(pretty || '(sin contenido)');
+      } catch (err) { stat.textContent = 'Error de red: ' + err.message; stat.className = 'bad grow'; }
+    };
+  }
+
+  // ---------- Ajustes ----------
+  async function renderSettings() {
+    stop();
+    const s = await api('GET', '/settings');
+    $app.innerHTML = `
+      <div style="display:grid;gap:16px;max-width:760px">
+        <div class="card">
+          <h3 style="margin:0 0 4px">API key global</h3>
+          <p class="muted" style="margin:0 0 12px">Acceso total a la API (todas las instancias, crear y eliminar). Úsala en tus integraciones de servidor; para una sola instancia usa su clave <span class="mono">kop_</span>.</p>
+          <div class="row" style="gap:8px"><input type="password" id="gk" class="mono grow" readonly value="${esc(s.apiKey || '')}"><button class="btn" id="gk-show">Mostrar</button><button class="btn" id="gk-copy">Copiar</button><button class="btn danger" id="gk-regen">Regenerar</button></div>
+          ${s.envKey ? '<p class="muted" style="margin:12px 0 0;font-size:12px">También está activa la clave definida en la variable de entorno <span class="mono">API_KEY</span> (no se puede cambiar desde aquí).</p>' : ''}
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 4px">Cuenta de administrador</h3>
+          <p class="muted" style="margin:0 0 14px">Usuario: <b>${esc(s.username)}</b>. Al cambiar la contraseña se cierran todas las sesiones del panel.</p>
+          <form id="pw" autocomplete="off">
+            <label class="field"><span>Contraseña actual</span><input type="password" id="pw-cur" required autocomplete="current-password"></label>
+            <label class="field"><span>Nueva contraseña (mínimo 10 caracteres)</span><input type="password" id="pw-new" required minlength="10" autocomplete="new-password"></label>
+            <label class="field"><span>Repite la nueva contraseña</span><input type="password" id="pw-new2" required minlength="10" autocomplete="new-password"></label>
+            <button class="btn primary">Cambiar contraseña</button>
+          </form>
+        </div>
+      </div>`;
+    const gk = document.getElementById('gk');
+    document.getElementById('gk-show').onclick = (ev) => { gk.type = gk.type === 'password' ? 'text' : 'password'; ev.target.textContent = gk.type === 'password' ? 'Mostrar' : 'Ocultar'; };
+    document.getElementById('gk-copy').onclick = () => copy(gk.value);
+    document.getElementById('gk-regen').onclick = async () => {
+      if (!confirm('¿Regenerar la API key global? Las integraciones que usen la actual dejarán de funcionar.')) return;
+      try { const r = await api('POST', '/settings/apikey'); gk.value = r.apiKey; gk.type = 'text'; toast('Nueva API key generada'); } catch (err) { toast(err.message, true); }
+    };
+    document.getElementById('pw').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const password = document.getElementById('pw-new').value;
+      if (password !== document.getElementById('pw-new2').value) return toast('Las contraseñas no coinciden', true);
+      try {
+        await api('POST', '/settings/password', { current: document.getElementById('pw-cur').value, password });
+        toast('Contraseña cambiada. Vuelve a entrar.'); renderLogin();
+      } catch (err) { toast(err.message, true); }
+    };
+  }
+
+  boot().catch(() => renderLogin());
 })();
 </script>
 </body>

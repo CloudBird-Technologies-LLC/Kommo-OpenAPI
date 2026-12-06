@@ -4,8 +4,9 @@
 //  - Instancias: cada una con su propio navegador y su sesión de Kommo (inicio de sesión por vista remota).
 //  - Chats: enviar, historial, "escribiendo".
 //  - Eventos en vivo por SSE y webhooks (global y por instancia).
-//  - Claves: API_KEY global (administración) y una clave por instancia (solo su instancia).
-//  - Panel de administración en /manager.
+//  - Acceso: cuenta de administrador (panel, creada en la configuración inicial), API key global
+//    (integraciones) y una clave por instancia (solo su instancia).
+//  - Panel de administración en /manager, con asistente de instalación y documentación interactiva.
 
 const http = require('http');
 const crypto = require('crypto');
@@ -15,6 +16,7 @@ const { WebSocketServer } = require('ws');
 const { SessionManager } = require('./sessions');
 const { KommoError } = require('./client');
 const { EVENTS } = require('./webhooks');
+const { AdminStore } = require('./admin');
 
 try { process.loadEnvFile(); } catch { /* sin .env: se usan las variables del entorno */ }
 
@@ -31,9 +33,16 @@ function baseUrl(req) {
 }
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data', 'instances'));
 const LOGIN_LINK_MS = 15 * 60_000;
+// API_KEY en el entorno es opcional: si se define (≥16 caracteres), funciona como una clave global más.
+const ENV_KEY = API_KEY && API_KEY.length >= 16 && !API_KEY.startsWith('cambia-esto') ? API_KEY : null;
 
-if (!API_KEY || API_KEY.length < 16 || API_KEY.startsWith('cambia-esto')) {
-  console.error('Pon una API_KEY propia de al menos 16 caracteres en .env'); process.exit(1);
+const admin = new AdminStore(path.dirname(DATA_DIR));
+if (!admin.configured) {
+  console.log('\n  ╭──────────────────────────────────────────────────────────────╮');
+  console.log('  │  Kommo OpenAPI todavía no está configurado.                  │');
+  console.log('  │  Abre /manager y usa este código de instalación:             │');
+  console.log(`  │      ${admin.setupCode.padEnd(56)}│`);
+  console.log('  ╰──────────────────────────────────────────────────────────────╯\n');
 }
 
 const sessions = new SessionManager({
@@ -71,12 +80,24 @@ sessions.on('status', (s) => { publish(s.name, 'instance', s); console.log(`[${s
 // Clave en "Authorization: Bearer <clave>" o en la cabecera "apikey".
 const keyOf = (req) => String(req.headers.apikey || '').trim() || String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
 const same = (a, b) => { const x = Buffer.from(String(a)); const y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-/** → { admin: true } con la clave global, { instance } con la clave de una instancia, o null. */
+const cookieOf = (req, name) => { const m = String(req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)')); return m ? m[1] : null; };
+const isHttps = (req) => String(req.headers['x-forwarded-proto'] || '').startsWith('https') || !!req.socket.encrypted;
+const sessionCookie = (req, token, maxAge) => `kop_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`;
+
+/**
+ * → { admin: true, via } con la sesión del panel o una clave global; { instance } con la clave de una
+ * instancia; o null. La sesión por cookie exige la cabecera X-KOP-Panel en métodos que modifican (CSRF).
+ */
 function identify(req) {
   const key = keyOf(req);
-  if (!key) return null;
-  if (same(key, API_KEY)) return { admin: true };
-  for (const inst of sessions.instances.values()) if (same(key, inst.config.apiKey)) return { admin: false, instance: inst.name };
+  if (key) {
+    if (ENV_KEY && same(key, ENV_KEY)) return { admin: true, via: 'key' };
+    if (admin.apiKey && same(key, admin.apiKey)) return { admin: true, via: 'key' };
+    for (const inst of sessions.instances.values()) if (same(key, inst.config.apiKey)) return { admin: false, instance: inst.name, via: 'key' };
+    return null;
+  }
+  const s = admin.session(cookieOf(req, 'kop_session'));
+  if (s && (req.method === 'GET' || req.headers['x-kop-panel'] === '1')) return { admin: true, via: 'session', user: s.user };
   return null;
 }
 const forbidden = () => Object.assign(new Error('Esta clave no tiene acceso a ese recurso'), { status: 403 });
@@ -131,7 +152,16 @@ const routes = [
   ['GET', /^\/instances\/([^/]+)\/webhook\/logs$/, (req, [name]) => sessions.get(name).config.log],
 
   // Datos para el panel
-  ['GET', /^\/whoami$/, (req, p, url, who) => ({ admin: who.admin, instance: who.instance || null })],
+  ['GET', /^\/whoami$/, (req, p, url, who) => ({ admin: who.admin, instance: who.instance || null, via: who.via, user: who.user || null })],
+
+  // Ajustes del servidor (solo administrador)
+  ['GET', /^\/settings$/, () => ({ username: admin.username, apiKey: admin.apiKey, envKey: !!ENV_KEY }), true],
+  ['POST', /^\/settings\/apikey$/, () => ({ apiKey: admin.regenerateKey() }), true],
+  ['POST', /^\/settings\/password$/, async (req, p, url, who) => {
+    if (who.via !== 'session') throw Object.assign(new Error('Cambia la contraseña desde el panel'), { status: 403 });
+    admin.changePassword(await readJson(req));
+    return { ok: true, relogin: true };
+  }, true],
   ['GET', /^\/meta$/, (req) => ({ version: require('../package.json').version, events: EVENTS, publicUrl: baseUrl(req), globalWebhook: !!WEBHOOK_URL })],
 
   ['POST', /^\/instances\/([^/]+)\/messages$/, async (req, [name]) => {
@@ -161,6 +191,26 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:" });
       return res.end(MANAGER_HTML);
+    }
+
+    // ---------- Instalación y acceso al panel (públicas) ----------
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    if (req.method === 'GET' && url.pathname === '/setup/status') return send(res, 200, { configured: admin.configured });
+    if (req.method === 'POST' && url.pathname === '/setup') {
+      const r = admin.setup(await readJson(req));
+      console.log(`[admin] configuración inicial completada · usuario ${r.username}`);
+      res.setHeader('Set-Cookie', sessionCookie(req, admin.createSession(), 12 * 3600)); // queda dentro del panel
+      return send(res, 200, { ok: true, username: r.username, apiKey: r.apiKey });
+    }
+    if (req.method === 'POST' && url.pathname === '/auth/login') {
+      const token = admin.login(await readJson(req), ip);
+      res.setHeader('Set-Cookie', sessionCookie(req, token, 12 * 3600));
+      return send(res, 200, { ok: true, user: admin.username });
+    }
+    if (req.method === 'POST' && url.pathname === '/auth/logout') {
+      admin.logout(cookieOf(req, 'kop_session'));
+      res.setHeader('Set-Cookie', sessionCookie(req, '', 0));
+      return send(res, 200, { ok: true });
     }
 
     // Vista remota de inicio de sesión: el enlace de un solo uso hace de credencial.
