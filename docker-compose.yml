@@ -1,0 +1,18 @@
+services:
+  kommo-openapi:
+    build: .
+    # image: ghcr.io/<tu-usuario>/kommo-openapi:latest   # si publicas la imagen
+    restart: unless-stopped
+    ports:
+      - "3790:3790"
+    environment:
+      API_KEY: ${API_KEY:?Define API_KEY (mínimo 16 caracteres)}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+      PORT: 3790
+    volumes:
+      - kommo-openapi-data:/app/data
+    shm_size: "1gb"   # Chromium necesita memoria compartida
+
+volumes:
+  kommo-openapi-data:

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kommo OpenAPI · Iniciar sesión ({{INSTANCE}})</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0a12; --card:#14121f; --line:#2a2540; --text:#ece9f7; --muted:#9a93b8; --accent:#8b5cf6; --ok:#22c55e; --warn:#f59e0b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--line); }
+  .logo { width:28px; height:28px; border-radius:8px; background:var(--accent); display:grid; place-items:center; font-weight:800; }
+  h1 { font-size:15px; margin:0; font-weight:600; }
+  .pill { margin-left:auto; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); font-size:12px; }
+  .pill.ok { color:var(--ok); border-color:#14532d; } .pill.warn { color:var(--warn); border-color:#78350f; }
+  .bar { display:flex; gap:8px; }
+  button { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); }
+  main { flex:1; display:grid; place-items:center; padding:16px; }
+  .screen { position:relative; width:min(100%, 1280px); aspect-ratio:1280/800; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; outline:none; }
+  .screen:focus { border-color:var(--accent); }
+  .screen img { width:100%; height:100%; display:block; object-fit:contain; user-select:none; -webkit-user-drag:none; }
+  .overlay { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; background:rgba(11,10,18,.85); }
+  .overlay[hidden] { display:none; }
+  .overlay h2 { margin:0 0 6px; font-size:20px; }
+  .overlay p { margin:0; color:var(--muted); }
+  footer { padding:10px 18px; color:var(--muted); font-size:12px; border-top:1px solid var(--line); }
+  .hidden-input { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">K</div>
+  <h1>Instancia <b>{{INSTANCE}}</b> · inicia sesión en Kommo</h1>
+  <div class="bar">
+    <button data-act="back" title="Atrás">←</button>
+    <button data-act="reload" title="Recargar">⟳</button>
+    <button data-act="home" title="Pantalla de acceso">Inicio</button>
+  </div>
+  <span id="status" class="pill">Conectando…</span>
+</header>
+<main>
+  <div class="screen" id="screen" tabindex="0">
+    <img id="img" alt="Navegador de la instancia">
+    <div class="overlay" id="overlay"><div><h2>Cargando navegador…</h2><p>Un momento.</p></div></div>
+  </div>
+  <textarea class="hidden-input" id="ime" aria-hidden="true"></textarea>
+</main>
+<footer>Haz clic en la pantalla y escribe como en un navegador normal. Tus datos van directo a Kommo desde el navegador de este servidor; usa HTTPS si no es tu equipo. Este enlace caduca en 15 minutos.</footer>
+<script>
+(() => {
+  const img = document.getElementById('img');
+  const screen = document.getElementById('screen');
+  const overlay = document.getElementById('overlay');
+  const pill = document.getElementById('status');
+  let meta = { width: 1280, height: 800 };
+  const ws = new WebSocket(location.href.replace(/^http/, 'ws') + '/ws');
+  const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+  const LABELS = { starting: 'Iniciando…', login_required: 'Esperando inicio de sesión', connecting: 'Conectando con la cuenta…', connected: 'Conectado', error: 'Error', stopped: 'Detenida' };
+  function showStatus(s) {
+    pill.textContent = (LABELS[s.status] || s.status) + (s.subdomain ? ' · ' + s.subdomain : '');
+    pill.className = 'pill' + (s.status === 'connected' ? ' ok' : s.status === 'error' ? ' warn' : '');
+    if (s.status === 'connected') {
+      overlay.hidden = false;
+      overlay.innerHTML = '<div><h2>✅ Sesión iniciada</h2><p>La instancia ya está conectada a <b>' + (s.subdomain || '') + '.kommo.com</b>. Puedes cerrar esta página.</p></div>';
+    } else if (s.status === 'error') {
+      overlay.hidden = false;
+      overlay.innerHTML = '<div><h2>No se pudo conectar</h2><p>' + String(s.error || '').replace(/[<>&]/g, '') + '</p></div>';
+    }
+  }
+
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'frame') {
+      meta = m.meta || meta;
+      img.src = 'data:image/jpeg;base64,' + m.data;
+      if (pill.textContent !== 'Conectado' && !pill.className.includes('ok')) overlay.hidden = true;
+    } else if (m.t === 'status') showStatus(m);
+  };
+  ws.onclose = () => { overlay.hidden = false; overlay.innerHTML = '<div><h2>Desconectado</h2><p>Recarga la página o pide un enlace nuevo.</p></div>'; };
+
+  // Coordenadas de la imagen → píxeles de la página
+  const point = (ev) => {
+    const r = img.getBoundingClientRect();
+    const scale = Math.min(r.width / meta.width, r.height / meta.height);
+    const ox = (r.width - meta.width * scale) / 2, oy = (r.height - meta.height * scale) / 2;
+    return { x: Math.round((ev.clientX - r.left - ox) / scale), y: Math.round((ev.clientY - r.top - oy) / scale) };
+  };
+  screen.addEventListener('click', (ev) => { screen.focus(); send({ type: 'click', ...point(ev) }); });
+  screen.addEventListener('dblclick', (ev) => send({ type: 'click', double: true, ...point(ev) }));
+  let lastMove = 0;
+  screen.addEventListener('mousemove', (ev) => { const n = Date.now(); if (n - lastMove > 80) { lastMove = n; send({ type: 'move', ...point(ev) }); } });
+  screen.addEventListener('wheel', (ev) => { ev.preventDefault(); send({ type: 'wheel', dx: ev.deltaX, dy: ev.deltaY, ...point(ev) }); }, { passive: false });
+
+  const SPECIAL = { Enter:'Enter', Backspace:'Backspace', Tab:'Tab', Escape:'Escape', Delete:'Delete', ArrowLeft:'ArrowLeft', ArrowRight:'ArrowRight', ArrowUp:'ArrowUp', ArrowDown:'ArrowDown', Home:'Home', End:'End', PageUp:'PageUp', PageDown:'PageDown' };
+  screen.addEventListener('keydown', (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'v') return; // pegar → evento paste
+    if ((ev.ctrlKey || ev.metaKey) && /^[a-z]$/i.test(ev.key)) { ev.preventDefault(); send({ type: 'key', key: 'Control+' + ev.key.toLowerCase() }); return; }
+    if (SPECIAL[ev.key]) { ev.preventDefault(); send({ type: 'key', key: SPECIAL[ev.key] }); return; }
+    if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); send({ type: 'text', text: ev.key }); }
+  });
+  screen.addEventListener('paste', (ev) => { ev.preventDefault(); send({ type: 'text', text: (ev.clipboardData || window.clipboardData).getData('text') }); });
+  document.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => send({ type: b.dataset.act })));
+})();
+</script>
+</body>
+</html>

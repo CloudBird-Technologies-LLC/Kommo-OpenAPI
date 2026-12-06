@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kommo OpenAPI · Manager</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0a12; --panel:#12101c; --card:#17142a; --line:#2a2540; --text:#ece9f7; --muted:#9a93b8; --accent:#8b5cf6; --accent2:#a78bfa; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --r:12px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  a { color:var(--accent2); }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .btn { display:inline-flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:9px; padding:7px 12px; cursor:pointer; white-space:nowrap; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover { background:#7c4dee; }
+  .btn.danger { color:#fca5a5; } .btn.danger:hover { border-color:var(--bad); }
+  .btn.sm { padding:4px 9px; font-size:12px; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  input[type=text], input[type=password], input[type=url], textarea { width:100%; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:9px 11px; outline:none; }
+  input:focus, textarea:focus { border-color:var(--accent); }
+  label.field { display:block; margin:0 0 14px; } label.field > span { display:block; color:var(--muted); font-size:12px; margin-bottom:6px; }
+  .muted { color:var(--muted); } .mono { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12.5px; }
+  .row { display:flex; gap:8px; align-items:center; } .grow { flex:1; } .wrap { flex-wrap:wrap; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  .logo { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#8b5cf6,#6d28d9); display:grid; place-items:center; font-weight:800; box-shadow:0 0 18px rgba(139,92,246,.45); }
+  header h1 { font-size:15px; margin:0; } header .ver { font-size:12px; color:var(--muted); }
+  main { max-width:1100px; margin:0 auto; padding:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; }
+  .card h3 { margin:0; font-size:16px; }
+  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .badge::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .badge.connected { color:var(--ok); border-color:#14532d; } .badge.login_required { color:var(--warn); border-color:#78350f; }
+  .badge.error { color:var(--bad); border-color:#7f1d1d; } .badge.connecting, .badge.starting { color:var(--accent2); border-color:#4c1d95; }
+  .section-title { display:flex; align-items:center; gap:10px; margin:0 0 16px; } .section-title h2 { margin:0; font-size:18px; }
+  .empty { text-align:center; padding:48px 16px; color:var(--muted); border:1px dashed var(--line); border-radius:var(--r); }
+  .login { max-width:420px; margin:12vh auto; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:18px 0; overflow-x:auto; }
+  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:9px 14px; cursor:pointer; color:var(--muted); }
+  .tab.on { color:var(--text); border-bottom-color:var(--accent); }
+  .switch { position:relative; width:40px; height:22px; flex:none; } .switch input { opacity:0; width:0; height:0; }
+  .switch span { position:absolute; inset:0; background:var(--line); border-radius:999px; transition:.15s; cursor:pointer; }
+  .switch span::after { content:''; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.15s; }
+  .switch input:checked + span { background:var(--accent); } .switch input:checked + span::after { transform:translateX(18px); }
+  .opt { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .opt:last-child { border-bottom:0; } .opt b { display:block; font-weight:600; } .opt small { color:var(--muted); }
+  .events { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
+  .ev { display:flex; gap:9px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); cursor:pointer; }
+  .ev input { margin-top:3px; accent-color:var(--accent); } .ev small { display:block; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:500; font-size:12px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .method { display:inline-block; min-width:58px; text-align:center; font-size:11px; font-weight:700; padding:2px 6px; border-radius:6px; }
+  .GET { background:#0c4a6e; color:#7dd3fc; } .POST { background:#14532d; color:#86efac; } .PUT { background:#713f12; color:#fde68a; } .DELETE { background:#7f1d1d; color:#fca5a5; }
+  pre { margin:8px 0 0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 12px; overflow:auto; white-space:pre; }
+  .ep { padding:14px 0; border-bottom:1px solid var(--line); } .ep:last-child { border-bottom:0; }
+  .toast { position:fixed; right:20px; bottom:20px; background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent); padding:10px 14px; border-radius:9px; box-shadow:0 10px 30px rgba(0,0,0,.4); z-index:50; max-width:360px; }
+  .toast.bad { border-left-color:var(--bad); }
+  .back { background:none; border:0; color:var(--muted); cursor:pointer; padding:0; margin-bottom:10px; } .back:hover { color:var(--text); }
+  .kv { display:grid; grid-template-columns:1fr 1.6fr auto; gap:8px; margin-bottom:8px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">K</div>
+  <div><h1>Kommo OpenAPI</h1><div class="ver" id="ver">Manager</div></div>
+  <div class="grow"></div>
+  <span class="badge" id="role" hidden></span>
+  <button class="btn sm" id="logout" hidden>Salir</button>
+</header>
+<main id="app"></main>
+
+<script>
+(() => {
+  const $app = document.getElementById('app');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const STATUS = { connected:'Conectada', login_required:'Requiere inicio de sesión', connecting:'Conectando', starting:'Iniciando', error:'Error', stopped:'Detenida' };
+  const EVENT_INFO = {
+    message:'Mensaje entrante de un cliente', sent:'Mensaje enviado desde Kommo', typing:'Alguien está escribiendo',
+    delivery:'Cambio de estado de entrega', talk:'Cambio en una conversación', instance:'Cambio de estado de la instancia',
+  };
+  let key = sessionStorage.getItem('kop_key') || '';
+  let meta = null, role = null, timers = [];
+
+  // ---------- API ----------
+  async function api(method, path, body) {
+    const r = await fetch(path, { method, headers: { Authorization: 'Bearer ' + key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { signOut(); throw new Error('Clave no válida'); }
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  function toast(msg, bad) {
+    const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
+  }
+  const copy = (text) => navigator.clipboard.writeText(text).then(() => toast('Copiado al portapapeles'), () => toast('No se pudo copiar', true));
+  const stop = () => { timers.forEach(clearInterval); timers = []; };
+  const every = (fn, ms) => timers.push(setInterval(fn, ms));
+
+  // ---------- Sesión ----------
+  function signOut() { key = ''; sessionStorage.removeItem('kop_key'); stop(); renderLogin(); }
+  document.getElementById('logout').onclick = signOut;
+
+  function renderLogin(error) {
+    stop();
+    document.getElementById('logout').hidden = true; document.getElementById('role').hidden = true;
+    $app.innerHTML = `
+      <div class="card login">
+        <h2 style="margin:0 0 6px">Acceder al panel</h2>
+        <p class="muted" style="margin:0 0 18px">Usa la <b>API key global</b> (API_KEY del servidor) para administrar todo, o la clave de una instancia para ver solo esa.</p>
+        <form id="f">
+          <label class="field"><span>API key</span><input type="password" id="k" autocomplete="off" autofocus placeholder="kop_… o la API_KEY global"></label>
+          ${error ? `<p class="bad" style="margin:-6px 0 12px">${esc(error)}</p>` : ''}
+          <button class="btn primary" style="width:100%;justify-content:center">Entrar</button>
+        </form>
+      </div>`;
+    document.getElementById('f').onsubmit = async (e) => {
+      e.preventDefault(); key = document.getElementById('k').value.trim();
+      try { await boot(); sessionStorage.setItem('kop_key', key); } catch (err) { key = ''; renderLogin(err.message); }
+    };
+  }
+
+  async function boot() {
+    meta = await api('GET', '/meta');
+    const who = await api('GET', '/whoami');
+    role = who.admin ? 'admin' : 'instance';
+    document.getElementById('ver').textContent = 'Manager · v' + meta.version;
+    const rb = document.getElementById('role'); rb.hidden = false; rb.textContent = role === 'admin' ? 'Administrador' : 'Clave de instancia';
+    document.getElementById('logout').hidden = false;
+    if (role === 'instance') return renderInstance(who.instance);
+    renderList();
+  }
+
+  // ---------- Lista de instancias ----------
+  async function renderList() {
+    stop();
+    $app.innerHTML = `
+      <div class="section-title"><h2>Instancias</h2><div class="grow"></div>
+        <form id="nf" class="row"><input type="text" id="nn" placeholder="nombre-de-instancia" style="width:220px" pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}" required>
+        <button class="btn primary">+ Nueva instancia</button></form></div>
+      <div id="list"><div class="empty">Cargando…</div></div>
+      <p class="muted" style="margin-top:22px">Webhook global: ${meta.globalWebhook ? '<span class="ok">configurado en .env (WEBHOOK_URL)</span>' : 'no configurado'} · Cada instancia puede tener además su propio webhook.</p>`;
+    document.getElementById('nf').onsubmit = async (e) => {
+      e.preventDefault(); const name = document.getElementById('nn').value.trim();
+      try {
+        const r = await api('POST', '/instances', { name });
+        toast('Instancia creada');
+        if (r.login) window.open(r.login.url, '_blank', 'noopener');
+        renderInstance(r.name);
+      } catch (err) { toast(err.message, true); }
+    };
+    const paint = async () => {
+      let list; try { list = await api('GET', '/instances'); } catch { return; }
+      const el = document.getElementById('list'); if (!el) return;
+      if (!list.length) { el.innerHTML = '<div class="empty">No hay instancias todavía. Crea la primera con el botón de arriba.</div>'; return; }
+      el.innerHTML = '<div class="grid">' + list.map((i) => `
+        <div class="card">
+          <div class="row"><h3 class="grow">${esc(i.name)}</h3><span class="badge ${esc(i.status)}">${esc(STATUS[i.status] || i.status)}</span></div>
+          <p class="muted" style="margin:8px 0 14px">${i.subdomain ? esc(i.subdomain) + '.kommo.com' : 'Sin cuenta conectada'}${i.error ? ` · <span class="bad">${esc(i.error)}</span>` : ''}</p>
+          <div class="row wrap">
+            <button class="btn sm primary" data-open="${esc(i.name)}">Gestionar</button>
+            ${i.status !== 'connected' ? `<button class="btn sm" data-login="${esc(i.name)}">Conectar</button>` : ''}
+          </div>
+        </div>`).join('') + '</div>';
+      el.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => renderInstance(b.dataset.open));
+      el.querySelectorAll('[data-login]').forEach((b) => b.onclick = () => connect(b.dataset.login));
+    };
+    await paint(); every(paint, 5000);
+  }
+
+  async function connect(name) {
+    try { const r = await api('POST', `/instances/${encodeURIComponent(name)}/login`); window.open(r.login.url, '_blank', 'noopener'); toast('Inicia sesión en la pestaña que se abrió (el enlace dura 15 min)'); }
+    catch (err) { toast(err.message, true); }
+  }
+
+  // ---------- Detalle de instancia ----------
+  async function renderInstance(name, tab = 'overview') {
+    stop();
+    const n = encodeURIComponent(name);
+    $app.innerHTML = `
+      ${role === 'admin' ? '<button class="back" id="back">← Instancias</button>' : ''}
+      <div class="row"><h2 style="margin:0" class="grow">${esc(name)}</h2><span class="badge" id="st">…</span></div>
+      <div class="tabs">
+        ${[['overview','Resumen'],['apikey','API key'],['webhook','Webhook'],['logs','Registros'],['endpoints','Endpoints']].map(([id, t]) => `<button class="tab ${id === tab ? 'on' : ''}" data-tab="${id}">${t}</button>`).join('')}
+      </div>
+      <div id="pane"></div>`;
+    if (role === 'admin') document.getElementById('back').onclick = renderList;
+    document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => renderInstance(name, b.dataset.tab));
+    const pane = document.getElementById('pane');
+    const status = async () => {
+      try { const i = await api('GET', `/instances/${n}`); const st = document.getElementById('st'); if (!st) return i; st.className = 'badge ' + i.status; st.textContent = STATUS[i.status] || i.status; return i; } catch (e) { return null; }
+    };
+    const info = await status(); every(status, 5000);
+    if (!info) { pane.innerHTML = '<div class="empty">No se encontró la instancia.</div>'; return; }
+    ({ overview, apikey, webhook, logs, endpoints })[tab](pane, name, n, info);
+  }
+
+  function overview(pane, name, n, i) {
+    pane.innerHTML = `
+      <div class="grid">
+        <div class="card"><div class="muted">Estado</div><h3 style="margin-top:6px">${esc(STATUS[i.status] || i.status)}</h3>${i.error ? `<p class="bad">${esc(i.error)}</p>` : ''}</div>
+        <div class="card"><div class="muted">Cuenta de Kommo</div><h3 style="margin-top:6px">${i.subdomain ? esc(i.subdomain) + '.kommo.com' : '—'}</h3></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-bottom:12px">Acciones</h3>
+        <div class="row wrap">
+          <button class="btn primary" id="a-login">${i.status === 'connected' ? 'Abrir vista remota' : 'Conectar (iniciar sesión)'}</button>
+          <button class="btn" id="a-logout" ${i.status !== 'connected' ? 'disabled' : ''}>Cerrar sesión de Kommo</button>
+          ${role === 'admin' ? '<button class="btn danger" id="a-del">Eliminar instancia</button>' : ''}
+        </div>
+        <p class="muted" style="margin:12px 0 0">La vista remota transmite el navegador de la instancia; úsala para iniciar sesión, resolver reCAPTCHA o el código de verificación.</p>
+      </div>`;
+    document.getElementById('a-login').onclick = () => connect(name);
+    document.getElementById('a-logout').onclick = async () => {
+      if (!confirm('¿Cerrar la sesión de Kommo de esta instancia? Dejará de enviar y recibir hasta que vuelvas a conectarla.')) return;
+      try { await api('POST', `/instances/${n}/logout`); toast('Sesión cerrada'); renderInstance(name); } catch (e) { toast(e.message, true); }
+    };
+    const del = document.getElementById('a-del');
+    if (del) del.onclick = async () => {
+      if (prompt(`Esto borra la instancia, su sesión y su configuración. Escribe "${name}" para confirmar:`) !== name) return;
+      try { await api('DELETE', `/instances/${n}`); toast('Instancia eliminada'); renderList(); } catch (e) { toast(e.message, true); }
+    };
+  }
+
+  async function apikey(pane, name, n) {
+    const { apiKey } = await api('GET', `/instances/${n}/apikey`);
+    pane.innerHTML = `
+      <div class="card">
+        <h3>Clave de la instancia</h3>
+        <p class="muted">Da acceso solo a <span class="mono">/instances/${esc(name)}/…</span>: enviar mensajes, historial, eventos y webhook de esta instancia. No permite crear ni borrar instancias.</p>
+        <div class="row" style="margin-top:14px">
+          <input type="password" id="kv" class="mono grow" readonly value="${esc(apiKey)}">
+          <button class="btn" id="show">Mostrar</button><button class="btn" id="cp">Copiar</button>
+          ${role === 'admin' ? '<button class="btn danger" id="regen">Regenerar</button>' : ''}
+        </div>
+        <p class="muted" style="margin:14px 0 0">Envíala en la cabecera <span class="mono">Authorization: Bearer &lt;clave&gt;</span> o <span class="mono">apikey: &lt;clave&gt;</span>.</p>
+      </div>`;
+    const kv = document.getElementById('kv');
+    document.getElementById('show').onclick = (e) => { kv.type = kv.type === 'password' ? 'text' : 'password'; e.target.textContent = kv.type === 'password' ? 'Mostrar' : 'Ocultar'; };
+    document.getElementById('cp').onclick = () => copy(kv.value);
+    const rg = document.getElementById('regen');
+    if (rg) rg.onclick = async () => {
+      if (!confirm('¿Regenerar la clave? La actual dejará de funcionar de inmediato en todas tus integraciones.')) return;
+      try { const r = await api('POST', `/instances/${n}/apikey`); kv.value = r.apiKey; kv.type = 'text'; toast('Clave regenerada'); } catch (e) { toast(e.message, true); }
+    };
+  }
+
+  async function webhook(pane, name, n) {
+    const w = await api('GET', `/instances/${n}/webhook`);
+    const headers = Object.entries(w.headers || {});
+    pane.innerHTML = `
+      <form class="card" id="wf">
+        <div class="opt"><div><b>Webhook activo</b><small>Envía un POST a tu URL por cada evento seleccionado.</small></div>
+          <label class="switch"><input type="checkbox" id="w-en" ${w.enabled ? 'checked' : ''}><span></span></label></div>
+        <div style="padding:14px 0 4px">
+          <label class="field"><span>URL del webhook</span><input type="url" id="w-url" placeholder="https://tu-servidor.com/kommo" value="${esc(w.url)}"></label>
+        </div>
+        <div class="opt"><div><b>Webhook por eventos</b><small>Envía cada evento a <span class="mono">&lt;url&gt;/&lt;evento&gt;</span> (p. ej. <span class="mono">/message</span>).</small></div>
+          <label class="switch"><input type="checkbox" id="w-be" ${w.byEvents ? 'checked' : ''}><span></span></label></div>
+        <div style="padding:16px 0">
+          <div class="row" style="margin-bottom:10px"><b class="grow">Eventos</b><button type="button" class="btn sm" id="all">Todos</button><button type="button" class="btn sm" id="none">Ninguno</button></div>
+          <div class="events">${w.availableEvents.map((e) => `
+            <label class="ev"><input type="checkbox" name="ev" value="${esc(e)}" ${w.events.includes(e) ? 'checked' : ''}><span><span class="mono">${esc(e)}</span><small>${esc(EVENT_INFO[e] || '')}</small></span></label>`).join('')}</div>
+        </div>
+        <label class="field"><span>Secreto de firma (opcional) — se envía <span class="mono">X-Kommo-OpenAPI-Signature: sha256=HMAC(secreto, cuerpo)</span></span>
+          <div class="row"><input type="password" id="w-sec" class="mono grow" autocomplete="off" value="${esc(w.secret)}"><button type="button" class="btn" id="gen">Generar</button><button type="button" class="btn" id="sec-show">Mostrar</button></div></label>
+        <div class="field"><span class="muted" style="display:block;font-size:12px;margin-bottom:6px">Cabeceras adicionales (opcional)</span>
+          <div id="hdrs"></div><button type="button" class="btn sm" id="add-h">+ Cabecera</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn primary">Guardar</button><button type="button" class="btn" id="test">Enviar prueba</button><span class="muted" id="tres"></span></div>
+      </form>`;
+    const hdrs = document.getElementById('hdrs');
+    const addH = (k = '', v = '') => {
+      const row = document.createElement('div'); row.className = 'kv';
+      row.innerHTML = `<input type="text" class="mono hk" placeholder="X-Mi-Cabecera" value="${esc(k)}"><input type="text" class="mono hv" placeholder="valor" value="${esc(v)}"><button type="button" class="btn sm danger">✕</button>`;
+      row.querySelector('button').onclick = () => row.remove(); hdrs.appendChild(row);
+    };
+    headers.forEach(([k, v]) => addH(k, v));
+    document.getElementById('add-h').onclick = () => addH();
+    const boxes = () => [...document.querySelectorAll('input[name=ev]')];
+    document.getElementById('all').onclick = () => boxes().forEach((b) => b.checked = true);
+    document.getElementById('none').onclick = () => boxes().forEach((b) => b.checked = false);
+    const sec = document.getElementById('w-sec');
+    document.getElementById('gen').onclick = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); sec.value = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); sec.type = 'text'; };
+    document.getElementById('sec-show').onclick = () => { sec.type = sec.type === 'password' ? 'text' : 'password'; };
+    const collect = () => ({
+      enabled: document.getElementById('w-en').checked,
+      url: document.getElementById('w-url').value.trim(),
+      byEvents: document.getElementById('w-be').checked,
+      events: boxes().filter((b) => b.checked).map((b) => b.value),
+      secret: sec.value,
+      headers: Object.fromEntries([...hdrs.querySelectorAll('.kv')].map((r) => [r.querySelector('.hk').value.trim(), r.querySelector('.hv').value]).filter(([k]) => k)),
+    });
+    document.getElementById('wf').onsubmit = async (e) => {
+      e.preventDefault();
+      try { await api('PUT', `/instances/${n}/webhook`, collect()); toast('Webhook guardado'); } catch (err) { toast(err.message, true); }
+    };
+    document.getElementById('test').onclick = async () => {
+      const out = document.getElementById('tres'); out.textContent = 'Enviando…'; out.className = 'muted';
+      try {
+        await api('PUT', `/instances/${n}/webhook`, collect());
+        const r = await api('POST', `/instances/${n}/webhook/test`);
+        out.textContent = r.error ? `✕ ${r.error} (${r.ms} ms)` : `✓ HTTP ${r.status} en ${r.ms} ms`; out.className = r.error ? 'bad' : 'ok';
+      } catch (err) { out.textContent = '✕ ' + err.message; out.className = 'bad'; }
+    };
+  }
+
+  async function logs(pane, name, n) {
+    const paint = async () => {
+      let list; try { list = await api('GET', `/instances/${n}/webhook/logs`); } catch { return; }
+      if (!document.getElementById('lg')) return;
+      document.getElementById('lg').innerHTML = list.length ? `<table><thead><tr><th>Hora</th><th>Evento</th><th>Resultado</th><th>Tiempo</th><th>URL</th></tr></thead><tbody>${list.map((l) => `
+        <tr><td class="mono">${new Date(l.at).toLocaleTimeString()}</td><td class="mono">${esc(l.event)}</td>
+        <td class="${l.error ? 'bad' : 'ok'}">${l.error ? '✕ ' + esc(l.error) : '✓ ' + esc(l.status)}</td><td class="mono">${esc(l.ms)} ms</td><td class="mono muted">${esc(l.url)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">Aún no se ha enviado ningún webhook desde que arrancó el servidor.</div>';
+    };
+    pane.innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><h3 class="grow">Últimos envíos del webhook</h3><span class="muted">Se actualiza solo · últimos 100</span></div><div id="lg"></div></div>`;
+    await paint(); every(paint, 4000);
+  }
+
+  async function endpoints(pane, name, n) {
+    const { apiKey } = await api('GET', `/instances/${n}/apikey`);
+    const base = location.origin;
+    const H = `-H "apikey: ${apiKey}"`;
+    const list = [
+      ['POST', `/instances/${name}/messages`, 'Enviar un mensaje de texto', `curl -X POST ${base}/instances/${name}/messages \\\n  ${H} -H "Content-Type: application/json" \\\n  -d '{"talk_id": 42, "text": "Hola"}'`],
+      ['POST', `/instances/${name}/typing`, 'Mostrar "escribiendo…" (~5 s)', `curl -X POST ${base}/instances/${name}/typing \\\n  ${H} -H "Content-Type: application/json" \\\n  -d '{"talk_id": 42}'`],
+      ['GET', `/instances/${name}/chats/:chatId/messages`, 'Historial de una conversación', `curl "${base}/instances/${name}/chats/<chat_id>/messages?limit=20" \\\n  ${H}`],
+      ['GET', `/instances/${name}/talks/:talkId`, 'Datos de una conversación (chat, contacto, lead)', `curl ${base}/instances/${name}/talks/42 \\\n  ${H}`],
+      ['GET', `/instances/${name}/events`, 'Eventos en vivo (Server-Sent Events)', `curl -N ${base}/instances/${name}/events \\\n  ${H}`],
+      ['GET', `/instances/${name}`, 'Estado de la instancia', `curl ${base}/instances/${name} \\\n  ${H}`],
+      ['PUT', `/instances/${name}/webhook`, 'Configurar el webhook', `curl -X PUT ${base}/instances/${name}/webhook \\\n  ${H} -H "Content-Type: application/json" \\\n  -d '{"enabled": true, "url": "https://tu-servidor.com/kommo", "events": ["message"]}'`],
+      ['POST', `/instances/${name}/login`, 'Enlace de inicio de sesión remoto', `curl -X POST ${base}/instances/${name}/login \\\n  ${H}`],
+    ];
+    pane.innerHTML = `<div class="card">
+      <div class="row" style="margin-bottom:6px"><h3 class="grow">Endpoints de esta instancia</h3>
+        <label class="row muted" style="font-size:12px"><input type="checkbox" id="reveal" style="accent-color:var(--accent)"> Mostrar clave en los ejemplos</label></div>
+      ${list.map(([m, p, d, c], i) => `<div class="ep"><div class="row"><span class="method ${m}">${m}</span><span class="mono grow">${esc(p)}</span><button class="btn sm" data-cp="${i}">Copiar curl</button></div>
+        <div class="muted" style="margin-top:4px">${esc(d)}</div><pre class="mono" data-pre="${i}"></pre></div>`).join('')}
+    </div>`;
+    const mask = (s) => s.split(apiKey).join(apiKey.slice(0, 8) + '…');
+    const paint = () => { const show = document.getElementById('reveal').checked; list.forEach(([, , , c], i) => { document.querySelector(`[data-pre="${i}"]`).textContent = show ? c : mask(c); }); };
+    document.getElementById('reveal').onchange = paint; paint();
+    pane.querySelectorAll('[data-cp]').forEach((b) => b.onclick = () => copy(list[b.dataset.cp][3]));
+  }
+
+  if (key) boot().catch(() => renderLogin()); else renderLogin();
+})();
+</script>
+</body>
+</html>

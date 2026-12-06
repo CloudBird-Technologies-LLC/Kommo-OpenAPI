@@ -1,0 +1,35 @@
+{
+  "name": "kommo-openapi",
+  "version": "0.1.0",
+  "description": "Open-source library and server to send and receive Kommo CRM chat messages over real-time WebSockets.",
+  "main": "src/index.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "check:secrets": "node scripts/check-secrets.js"
+  },
+  "keywords": [
+    "kommo",
+    "kommo-crm",
+    "amocrm",
+    "chat",
+    "messaging",
+    "api",
+    "websocket",
+    "realtime",
+    "crm"
+  ],
+  "dependencies": {
+    "playwright": "1.65.2",
+    "ws": "^8.18.0"
+  },
+  "files": [
+    "src",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ]
+}
