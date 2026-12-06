@@ -29,29 +29,6 @@ Kommo has no public, free endpoint for messaging a customer from outside the CRM
 | Docker image (Easypanel, Coolify, Dokploy, CapRover, Portainer, Komodo) | 🧪 First version |
 | Attachments (images, audio, documents) | ⏳ Not captured yet |
 
-## Screenshots
-
-The admin panel (`/manager`) and the remote sign-in page. The interface is currently in Spanish.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/instances.png" alt="Instances list"><br><sub><b>Instances</b> — live status of every instance, connect or manage it.</sub></td>
-    <td width="50%"><img src="docs/assets/screenshots/sign-in.png" alt="Remote sign-in page"><br><sub><b>Remote sign-in</b> — only Kommo's sign-in form, streamed from the instance browser.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/instance.png" alt="Instance details"><br><sub><b>Instance</b> — status, Kommo account and actions.</sub></td>
-    <td><img src="docs/assets/screenshots/webhook.png" alt="Webhook settings"><br><sub><b>Webhook</b> — URL, events, per-event URLs, signing secret and extra headers.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/docs-tester.png" alt="API documentation and endpoint tester"><br><sub><b>Documentation</b> — every endpoint with a built-in tester.</sub></td>
-    <td><img src="docs/assets/screenshots/settings.png" alt="Settings"><br><sub><b>Settings</b> — global API key and admin password.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/setup.png" alt="First-run setup"><br><sub><b>First-run setup</b> — create the admin account with the code from the server logs.</sub></td>
-    <td></td>
-  </tr>
-</table>
-
 ## How it works
 
 The server manages **instances**:
@@ -62,6 +39,10 @@ The server manages **instances**:
    - Every step is the real Kommo form, so the view follows it: account selection, 2FA code, password recovery. If a reCAPTCHA challenge or an external page (e.g. Google) appears, the full browser view is shown instead.
    - Email and password, reCAPTCHA, 2FA codes and "Continue with Google" all work exactly as in a normal browser.
    - The server **never** stores your password, only the browser profile, like any browser.
+
+   <p align="center"><img src="docs/assets/screenshots/sign-in.png" alt="Remote sign-in page showing only the Kommo sign-in form" width="560"></p>
+   <p align="center"><sub>The remote sign-in page: only Kommo's form, streamed from the instance browser.</sub></p>
+
 3. **Connected.** As soon as the browser reaches `https://<account>.kommo.com`, the instance:
    - requests a chat token (`/ajax/v1/chats/session`);
    - opens both real-time WebSockets;
@@ -122,19 +103,49 @@ Open **`/manager`** and the setup wizard asks for:
 1. the **setup code** from the logs (so nobody else can claim a freshly deployed server). Set `SETUP_TOKEN` to choose it yourself;
 2. the **admin username** and **password** (at least 10 characters).
 
+<p align="center"><img src="docs/assets/screenshots/setup.png" alt="First-run setup wizard" width="720"></p>
+
 When you finish, the panel shows the **global API key** (`kog_…`) once. You can see and regenerate it later in **Settings**. The account is stored in `data/admin.json`, with the password hashed (scrypt). To reset the server's admin account, stop it, delete that file and start it again.
 
 ## Admin panel
 
 Open **`/manager`** (e.g. `http://localhost:3790/manager`) and sign in with your admin username and password. Panel sessions use an HttpOnly cookie and last 12 hours. You can also sign in with an instance key to manage only that instance.
 
-- **Instances:** create, connect (remote sign-in), sign out and delete, with live status.
+The panel interface is currently in Spanish.
+
+### Instances
+
+The home screen lists every instance with its live status. **Nueva instancia** creates one; **Conectar** opens the remote sign-in page in the same tab and brings you back here once the account is connected.
+
+<p align="center"><img src="docs/assets/screenshots/instances.png" alt="Instances list"></p>
+
+Each instance has its own page, styled like a Kommo lead card, with five tabs:
+
+- **Principal:** status, connected Kommo account, and actions: connect (remote sign-in), sign out of Kommo, delete the instance.
 - **API key:** each instance gets its own key (`kop_…`). Show, copy and regenerate it from here.
-- **Webhook:** enable it, set the URL, pick events, choose per-event URLs (`<url>/<event>`), set an HMAC signing secret and extra headers. A **Send test** button is included.
-- **Logs:** the last 100 webhook deliveries, with status and timing.
+- **Webhook:** see below.
+- **Registros:** the last 100 webhook deliveries, with status and timing.
 - **Endpoints:** ready-to-copy `curl` examples for the instance.
-- **Documentation:** every endpoint with its description and a built-in **tester**: pick the instance, fill in the parameters and the JSON body, send the request with your panel session or any API key, and see the status, timing and response. Live events (SSE) stream in the tester until you stop them. Each request can also be copied as `curl`.
-- **Settings:** show, copy and regenerate the global API key, and change the admin password (this signs out every panel session).
+
+<p align="center"><img src="docs/assets/screenshots/instance.png" alt="Instance details"></p>
+
+### Webhooks
+
+Enable the webhook, set the URL and pick the events to send. You can also send each event to its own URL (`<url>/<event>`), sign every delivery with an HMAC secret, and add extra headers. A **Send test** button is included.
+
+<p align="center"><img src="docs/assets/screenshots/webhook.png" alt="Webhook settings"></p>
+
+### Documentation and endpoint tester
+
+**Docs** lists every endpoint with its description and a built-in **tester**: pick the instance, fill in the parameters and the JSON body, and send the request with your panel session or any API key. You get the status, timing and response. Live events (SSE) stream in the tester until you stop them, and every request can be copied as `curl`.
+
+<p align="center"><img src="docs/assets/screenshots/docs-tester.png" alt="API documentation with the endpoint tester"></p>
+
+### Settings
+
+Show, copy and regenerate the global API key, and change the admin password (this signs out every panel session).
+
+<p align="center"><img src="docs/assets/screenshots/settings.png" alt="Settings" width="720"></p>
 
 ## API keys
 
@@ -158,6 +169,8 @@ curl -X POST http://localhost:3790/instances \
   -d '{"name": "sales"}'
 # → { "name": "sales", "status": "login_required", "login": { "url": "http://localhost:3790/login/…", "expiresInSeconds": 900 } }
 ```
+
+Open `login.url` and sign in with the Kommo form, as shown in [How it works](#how-it-works). You can also do this from the panel with **Conectar**.
 
 Open `login.url` in your browser and sign in to Kommo. When you are done, the page shows **✅ Sesión iniciada** (session started) and the instance switches to `connected`.
 
