@@ -29,6 +29,29 @@ Kommo has no public, free endpoint for messaging a customer from outside the CRM
 | Docker image (Easypanel, Coolify, Dokploy, CapRover, Portainer, Komodo) | 🧪 First version |
 | Attachments (images, audio, documents) | ⏳ Not captured yet |
 
+## Screenshots
+
+The admin panel (`/manager`) and the remote sign-in page. The interface is currently in Spanish.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/instances.png" alt="Instances list"><br><sub><b>Instances</b> — live status of every instance, connect or manage it.</sub></td>
+    <td width="50%"><img src="docs/assets/screenshots/sign-in.png" alt="Remote sign-in page"><br><sub><b>Remote sign-in</b> — only Kommo's sign-in form, streamed from the instance browser.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/instance.png" alt="Instance details"><br><sub><b>Instance</b> — status, Kommo account and actions.</sub></td>
+    <td><img src="docs/assets/screenshots/webhook.png" alt="Webhook settings"><br><sub><b>Webhook</b> — URL, events, per-event URLs, signing secret and extra headers.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/docs-tester.png" alt="API documentation and endpoint tester"><br><sub><b>Documentation</b> — every endpoint with a built-in tester.</sub></td>
+    <td><img src="docs/assets/screenshots/settings.png" alt="Settings"><br><sub><b>Settings</b> — global API key and admin password.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/setup.png" alt="First-run setup"><br><sub><b>First-run setup</b> — create the admin account with the code from the server logs.</sub></td>
+    <td></td>
+  </tr>
+</table>
+
 ## How it works
 
 The server manages **instances**:
